@@ -244,7 +244,51 @@ La confirmación real depende de la configuración de Bold y su webhook accesibl
 Sin esas claves se puede revisar la interfaz y la selección de facturas, pero no
 completar el pago. El asistente es opcional y requiere `OPENAI_API_KEY` para atender consultas.
 
-## Mapa de suscriptores en Pasto
+## Docker local con datos de prueba
+
+```bash
+npm run local:up
+```
+
+Abre **http://localhost:9000**. El puerto 9000 debe estar libre (detén Vite si estaba activo).
+Este comando construye la aplicación y levanta PostgreSQL 17 en un proyecto Compose
+independiente, `watsolution-local`. Genera claves locales en `.env.local` una sola vez.
+No carga el archivo `env` ni las conexiones o credenciales del despliegue.
+
+| Usuario | Contraseña de pruebas | Acceso |
+| --- | --- | --- |
+| `admin` | `LocalTesting2026!` | Administración |
+| `operador` | `LocalTesting2026!` | Operador con seis suscriptores asignados |
+| `suscriptor` | `LocalTesting2026!` | Portal vinculado a Ana Pruebas |
+
+Incluye seis suscriptores, 42 lecturas acumuladas (una base y seis meses por persona),
+36 facturas pagadas/pendientes/anuladas, seis reportes, tres noticias y una notificación.
+Las fechas se calculan al crear los datos. Los registros son sintéticos.
+Pagos reales, almacenamiento S3 y consultas a OpenAI requieren sus integraciones;
+este entorno no incluye credenciales externas ni simula respuestas exitosas de esos servicios.
+
+La aplicación usa el perfil `local`, con una conexión fija al servicio `postgres-local`.
+La carga inicial solo admite una base vacía; al reiniciar conserva los datos y las
+contraseñas modificadas. No ejecuta las migraciones históricas del despliegue.
+PostgreSQL también está disponible en `127.0.0.1:55433`, base/usuario `ws_local`,
+contraseña de pruebas `ws_local_only`.
+
+```bash
+npm run local:logs  # Ver los logs de la aplicación
+npm run local:down # Detener conservando los datos
+npm run local:up   # Reconstruir y arrancar de nuevo
+```
+
+Para borrar **solo los datos del entorno Docker local** y volver a cargar los ejemplos:
+
+```bash
+docker compose -f docker/local.yml down -v
+npm run local:up
+```
+
+No uses estas cuentas o credenciales de prueba en un despliegue público.
+
+### Mapa de suscriptores en Pasto
 
 En **Administración → Usuarios**, el mapa parte de Pasto y usa las coordenadas de
 la dirección de cada suscriptor. Rojo significa que conserva al menos una factura

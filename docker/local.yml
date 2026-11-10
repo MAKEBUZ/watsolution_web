@@ -1,0 +1,40 @@
+name: watsolution-local
+services:
+  postgres-local:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ws_local
+      POSTGRES_USER: ws_local
+      POSTGRES_PASSWORD: ws_local_only
+    ports:
+      - '127.0.0.1:55433:5432'
+    volumes:
+      - local-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ws_local -d ws_local']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.local
+    env_file: ../.env.local
+    environment:
+      BACKEND_ENV: local
+      PORT: 8080
+      WEB_ORIGINS: http://localhost:9000,http://127.0.0.1:9000
+      TZ: America/Bogota
+    ports:
+      - '127.0.0.1:9000:8080'
+    depends_on:
+      postgres-local:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:8080/api/public/noticias').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+      start_period: 20s
+volumes:
+  local-data:

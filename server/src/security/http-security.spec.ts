@@ -5,6 +5,21 @@ import { resolve } from 'path';
 import { configureHttpSecurity, contentSecurityPolicy, permissionsPolicy } from './http-security';
 
 describe('HTTP privacy and browser security', () => {
+  it('allows HTTP assets only in the local profile', async () => {
+    const previous = process.env.BACKEND_ENV;
+    const localApp = express();
+    try {
+      process.env.BACKEND_ENV = 'local';
+      configureHttpSecurity(localApp);
+    } finally {
+      if (previous === undefined) delete process.env.BACKEND_ENV;
+      else process.env.BACKEND_ENV = previous;
+    }
+    localApp.get('/', (_req, res) => { res.send('ok'); });
+    const res = await request(localApp).get('/');
+    expect(res.headers['content-security-policy']).toBe(contentSecurityPolicy.replace('; upgrade-insecure-requests', ''));
+    expect(res.headers['strict-transport-security']).toBeUndefined();
+  });
   const app = express();
   configureHttpSecurity(app);
   app.get('/api/private', (_req, res) => {

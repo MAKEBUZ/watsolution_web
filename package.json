@@ -31,7 +31,10 @@
     "test:client": "npm test -w client",
     "test:server": "npm test -w server",
     "test:server:e2e": "npm run test:e2e -w server",
-    "webapp:build": "npm run -w client/ webapp:build"
+    "webapp:build": "npm run -w client/ webapp:build",
+    "local:up": "node scripts/local-config.cjs && docker compose -f docker/local.yml up -d --build --wait",
+    "local:down": "docker compose -f docker/local.yml down",
+    "local:logs": "docker compose -f docker/local.yml logs -f app"
   },
   "config": {
     "default_environment": "prod"

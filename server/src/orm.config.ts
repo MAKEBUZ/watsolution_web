@@ -30,7 +30,15 @@ function ormConfig(): TypeOrmModuleOptions {
   let ormconfig: TypeOrmModuleOptions;
   const backendEnv = process.env.BACKEND_ENV || 'prod';
 
-  if (backendEnv === 'prod') {
+  if (backendEnv === 'local') {
+    // Dedicated Docker sandbox: deliberately ignores deployment database URLs.
+    ormconfig = {
+      name: 'default', type: 'postgres', driver: require('pg'),
+      host: 'postgres-local', port: 5432,
+      database: 'ws_local', username: 'ws_local', password: 'ws_local_only',
+      ssl: false, logging: false,
+    };
+  } else if (backendEnv === 'prod') {
     const dbUrl = process.env.DATABASE_URL;
     if (!dbUrl) {
       ormLogger.error('DATABASE_URL is not set! Add it in Railway → service → Variables tab as ${{Postgres.DATABASE_URL}}');

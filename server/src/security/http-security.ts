@@ -7,16 +7,19 @@ export const contentSecurityPolicy =
 export const permissionsPolicy = 'camera=(), microphone=(), geolocation=(), browsing-topics=()';
 
 export function configureHttpSecurity(app: Express) {
+  // Safari upgrades localhost assets to HTTPS when this directive is present.
+  const localHttp = process.env.BACKEND_ENV === 'local';
+  const policy = localHttp ? contentSecurityPolicy.replace('; upgrade-insecure-requests', '') : contentSecurityPolicy;
   app.disable('x-powered-by');
   app.set('etag', false);
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader('Content-Security-Policy', contentSecurityPolicy);
+    res.setHeader('Content-Security-Policy', policy);
     res.setHeader('Permissions-Policy', permissionsPolicy);
     // Railway terminates TLS before forwarding to Node. Browsers ignore HSTS on HTTP.
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    if (!localHttp) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.setHeader('Pragma', 'no-cache');
     next();

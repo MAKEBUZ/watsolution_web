@@ -15,6 +15,9 @@ tmp/
 target
 .git
 .env
+env
+env.base
+server/dist
 .env.*
 **/.env
 **/.env.*
