@@ -243,3 +243,50 @@ Para abrir la pasarela, el servidor requiere `BOLD_API_KEY` y `BOLD_SECRET_KEY`.
 La confirmación real depende de la configuración de Bold y su webhook accesible.
 Sin esas claves se puede revisar la interfaz y la selección de facturas, pero no
 completar el pago. El asistente es opcional y requiere `OPENAI_API_KEY` para atender consultas.
+
+## Mapa de suscriptores en Pasto
+
+En **Administración → Usuarios**, el mapa parte de Pasto y usa las coordenadas de
+la dirección de cada suscriptor. Rojo significa que conserva al menos una factura
+`PENDING`, aunque tenga otras pagadas; verde significa que tiene facturas pagadas
+y ninguna pendiente. Las canceladas no suman deuda. Gris indica que no tiene
+facturas vigentes. El estado se consulta cada 30 segundos, al volver a la pestaña
+y con **Actualizar pagos**; al marcar una factura pagada desde Usuarios se actualiza
+inmediatamente.
+
+En **Nuevo usuario / Editar**, la ubicación se obtiene de la calle, número, barrio
+y ciudad mediante **Ubicar con la dirección**. Al guardar sin ubicación también se
+busca automáticamente. No se solicita escribir latitud ni longitud. Las direcciones
+sin ubicar se pueden abrir directamente desde la lista bajo el mapa.
+
+La búsqueda reconoce abreviaturas como `call 19#18-40`; un apartamento separado no
+reemplaza el número de vivienda incluido en la calle. Primero busca la vivienda,
+luego el barrio y la vía. Si únicamente se conoce Pasto, ofrece una referencia de
+la ciudad. Las aproximaciones se identifican en el formulario y el marcador, y se
+pueden afinar con un clic en el mapa. Al cambiar la dirección se borra la ubicación
+anterior. Un fallo de red muestra un error; no se presenta como una coincidencia.
+
+El servidor usa Photon, con caché de 24 horas, consultas en serie y un máximo de
+una solicitud por segundo por proceso. No consulta al escribir ni al refrescar
+los pagos. Solo envía los campos de dirección, sin nombres ni información de
+facturación. `GEOCODING_PHOTON_URL` permite configurar una instancia propia en lugar
+del servidor público; este último no garantiza disponibilidad ni admite uso masivo
+([documentación de Photon](https://github.com/komoot/photon#demo-server)). La búsqueda
+está limitada a la zona urbana de Pasto y requiere administrador. La migración
+`AddressLocationAccuracy1793836800000` guarda si el punto corresponde a dirección,
+vía, barrio, ciudad o selección manual; debe aplicarse antes de desplegar.
+
+Los puntos
+del entorno local correspondientes a los usuarios `TEST-1000` a `TEST-1005` son
+ubicaciones sintéticas de demostración, no viviendas verificadas.
+
+La migración `AddressCoordinates1793750400000` amplía la precisión a seis decimales.
+Debe aplicarse en PostgreSQL antes de guardar ubicaciones en un entorno existente;
+el arranque local la aplica a su base aislada. La API del mapa requiere `ROLE_ADMIN`.
+
+Verificación de la agregación sobre PostgreSQL local, sin conservar cambios:
+
+```sh
+docker cp server/integration/subscriber-map.cjs watsolution-local-app-1:/app/server/integration/subscriber-map.cjs
+docker exec watsolution-local-app-1 node /app/server/integration/subscriber-map.cjs
+```

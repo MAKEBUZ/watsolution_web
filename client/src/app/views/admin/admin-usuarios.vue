@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import SubscriberMap from '@/shared/map/subscriber-map.vue'
+import AddressLocator from '@/shared/map/address-locator.vue'
+import { coordinates } from '@/shared/map/subscriber-map.model'
 import { useRouter, useRoute } from 'vue-router'
 import axios from 'axios'
 import { useAccountStore } from '@/shared/config/store/account-store'
@@ -53,6 +56,7 @@ if (typeof window !== 'undefined') {
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 const persons = ref<IPerson[]>([])
+const mapRevision = ref(0)
 const isLoading = ref(false)
 const searchQuery = ref('')
 const statusFilter = ref('todos')
@@ -61,6 +65,7 @@ const statusFilter = ref('todos')
 const showModal = ref(false)
 const isEditing = ref(false)
 const saving = ref(false)
+const addressLocator = ref<InstanceType<typeof AddressLocator> | null>(null)
 const saveError = ref('')
 const formData = ref<FormState>({})
 
@@ -75,6 +80,7 @@ const loadPersons = async () => {
   try {
     const res = await personService.retrieve({ page: 0, size: 200, sort: 'id,asc' })
     persons.value = res.data
+    mapRevision.value++
   } finally {
     isLoading.value = false
   }
@@ -119,7 +125,7 @@ const formatDate = (date?: Date | string | null) => {
 const openCreate = () => {
   isEditing.value = false
   saveError.value = ''
-  formData.value = { status: 'ACTIVE', stratum: 1, address: {} }
+  formData.value = { status: 'ACTIVE', stratum: 1, address: { city: 'Pasto' } }
   showModal.value = true
 }
 
@@ -135,10 +141,38 @@ const closeModal = () => {
   saveError.value = ''
 }
 
+const clearLocation = () => {
+  if (formData.value.address) {
+    formData.value.address.latitude = null
+    formData.value.address.longitude = null
+    formData.value.address.locationAccuracy = null
+  }
+}
+
 const saveForm = async () => {
+  const address = formData.value.address
+  const lat = address?.latitude
+  const lng = address?.longitude
+  const empty = (value: unknown) => value == null || value === ''
+  if (!empty(lat) || !empty(lng)) {
+    const position = coordinates(lat, lng)
+    if (!position) {
+      saveError.value = 'Selecciona un punto en el mapa o ingresa una latitud y longitud válidas.'
+      return
+    }
+    address!.latitude = position[0]
+    address!.longitude = position[1]
+  } else if (address) {
+    address.latitude = null
+    address.longitude = null
+  }
   saving.value = true
   saveError.value = ''
   try {
+    if (addressLocator.value && !await addressLocator.value.locateIfNeeded()) {
+      saveError.value = 'No se pudo ubicar la dirección. Revisa el mensaje del mapa o selecciona la vivienda con un clic.'
+      return
+    }
     if (isEditing.value) {
       // PUT - PersonDTO con dirección anidada
       await personService.update(formData.value as IPerson)
@@ -155,6 +189,9 @@ const saveForm = async () => {
         street: formData.value.address?.street,
         houseNumber: formData.value.address?.houseNumber,
         city: formData.value.address?.city,
+        latitude: formData.value.address?.latitude,
+        longitude: formData.value.address?.longitude,
+        locationAccuracy: formData.value.address?.locationAccuracy,
       })
     }
     await loadPersons()
@@ -234,6 +271,7 @@ const markAsPaid = async (inv: any) => {
     await axios.put(`api/invoices/${inv.id}`, { ...inv, status: 'PAID' })
     const idx = drawerInvoices.value.findIndex((i: any) => i.id === inv.id)
     if (idx !== -1) drawerInvoices.value[idx] = { ...drawerInvoices.value[idx], status: 'PAID' }
+    mapRevision.value++
   } catch {
     alert('No se pudo actualizar el estado de la factura.')
   } finally {
@@ -395,6 +433,8 @@ const downloadQr = () => {
             </button>
           </div>
 
+          <SubscriberMap :revision="mapRevision" />
+
           <div class="mgmt-controls">
             <div class="search-box">
               <font-awesome-icon class="search-icon" icon="search" :size="18" />
@@ -543,23 +583,25 @@ const downloadQr = () => {
           <div class="form-row">
             <div class="form-field">
               <label class="form-label">Barrio / Urbanización *</label>
-              <input class="form-control" v-model="formData.address!.neighborhood" placeholder="Barrio" required />
+              <input class="form-control" v-model="formData.address!.neighborhood" @input="clearLocation" placeholder="Barrio" required />
             </div>
             <div class="form-field">
               <label class="form-label">Ciudad *</label>
-              <input class="form-control" v-model="formData.address!.city" placeholder="Ciudad" required />
+              <input class="form-control" v-model="formData.address!.city" @input="clearLocation" placeholder="Ciudad" required />
             </div>
           </div>
           <div class="form-row">
             <div class="form-field">
               <label class="form-label">Calle / Carrera</label>
-              <input class="form-control" v-model="formData.address!.street" placeholder="Ej: Calle 12 # 34" />
+              <input class="form-control" v-model="formData.address!.street" @input="clearLocation" placeholder="Ej: Calle 12 # 34" />
             </div>
             <div class="form-field">
               <label class="form-label">N° Casa / Apto</label>
-              <input class="form-control" v-model="formData.address!.houseNumber" placeholder="Ej: Casa 5 / Apto 301" />
+              <input class="form-control" v-model="formData.address!.houseNumber" @input="clearLocation" placeholder="Ej: Casa 5 / Apto 301" />
             </div>
           </div>
+          <AddressLocator v-if="formData.address" ref="addressLocator" :address="formData.address"
+            @select="location => Object.assign(formData.address!, location)" />
         </div>
 
         <div class="modal-footer">

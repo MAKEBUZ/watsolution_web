@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import * as L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { PASTO_CENTER, coordinates, paymentState, locationDescription, type SubscriberLocation } from './subscriber-map.model';
+
+const props = defineProps<{
+  people?: SubscriberLocation[];
+  editable?: boolean;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+}>();
+const emit = defineEmits<{ select: [latitude: number, longitude: number] }>();
+const container = ref<HTMLElement>();
+const tileError = ref(false);
+let map: L.Map | undefined;
+let markers: L.LayerGroup;
+let resizeObserver: ResizeObserver;
+
+function renderMarkers() {
+  if (!map) return;
+  markers.clearLayers();
+  if (props.editable) {
+    const position = coordinates(props.latitude, props.longitude);
+    if (position) {
+      L.marker(position, { icon: pin('#2563eb'), title: 'Dirección seleccionada' }).addTo(markers);
+      map.panTo(position);
+    }
+    return;
+  }
+  for (const person of props.people ?? []) {
+    const position = coordinates(person.latitude, person.longitude);
+    if (!position) continue;
+    const state = paymentState(person);
+    // Render personal data as text, never as popup HTML.
+    const popup = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = person.fullName;
+    popup.append(name);
+    for (const text of [
+      `Suscriptor: ${person.subscriberNumber || person.id}`,
+      person.address,
+      locationDescription(person.locationAccuracy),
+      state.label,
+      `${person.pendingCount} pendientes · ${person.paidCount} pagadas`,
+      `Saldo pendiente: ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(person.pendingAmount)}`,
+    ]) {
+      const line = document.createElement('p');
+      line.textContent = text;
+      popup.append(line);
+    }
+    L.marker(position, { icon: pin(state.color, state.key), title: `${person.fullName}: ${state.label}` })
+      .bindPopup(popup).addTo(markers);
+  }
+}
+
+function pin(color: string, state = 'selected') {
+  return L.divIcon({
+    className: `subscriber-pin subscriber-pin--${state}`,
+    html: `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39S1 23 1 15a14 14 0 1 1 28 0c0 8-14 24-14 24Z" fill="${color}" stroke="white" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="white"/></svg>`,
+    iconSize: [30, 40], iconAnchor: [15, 40], popupAnchor: [0, -36],
+  });
+}
+function centerPasto() { map?.setView(PASTO_CENTER, 13); }
+function showAll() {
+  const positions = (props.people ?? []).map(p => coordinates(p.latitude, p.longitude)).filter((p): p is [number, number] => p !== null);
+  if (positions.length) map?.fitBounds(L.latLngBounds(positions), { padding: [35, 35], maxZoom: 16 });
+}
+
+onMounted(() => {
+  map = L.map(container.value!, { scrollWheelZoom: false }).setView(coordinates(props.latitude, props.longitude) ?? PASTO_CENTER, props.editable ? 16 : 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+  }).on('tileerror', () => { tileError.value = true; }).addTo(map);
+  markers = L.layerGroup().addTo(map);
+  if (props.editable) map.on('click', event => emit('select', Number(event.latlng.lat.toFixed(6)), Number(event.latlng.lng.toFixed(6))));
+  resizeObserver = new ResizeObserver(() => map?.invalidateSize());
+  resizeObserver.observe(container.value!);
+  renderMarkers();
+});
+watch(() => [props.people, props.latitude, props.longitude], renderMarkers, { deep: true });
+onUnmounted(() => { resizeObserver?.disconnect(); map?.remove(); map = undefined; });
+</script>
+
+<template>
+  <div class="pasto-map">
+    <div class="map-tools">
+      <button type="button" @click="centerPasto">Centrar en Pasto</button>
+      <button v-if="!editable" type="button" @click="showAll">Ver todas las ubicaciones</button>
+      <span v-if="editable">Haz clic en la ubicación exacta de la vivienda.</span>
+    </div>
+    <div ref="container" class="map-canvas" :class="{ compact: editable }" role="region" aria-label="Mapa de direcciones en Pasto, Colombia"></div>
+    <p v-if="tileError" role="status">No se pudo cargar parte del mapa. Revisa tu conexión y vuelve a abrirlo.</p>
+  </div>
+</template>
+
+<style scoped>
+.map-canvas { height: 440px; width: 100%; border-radius: 12px; z-index: 0; background: #e8eef1; }
+.map-canvas.compact { height: 280px; }
+.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.map-tools button { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #334155; cursor: pointer; }
+.map-tools span, p { font-size: 13px; color: #475569; }
+</style>
