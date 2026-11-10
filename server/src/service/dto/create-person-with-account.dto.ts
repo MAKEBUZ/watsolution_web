@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, IsOptional, IsLatitude, IsLongitude, IsIn } from 'class-validator';
 
 export class CreatePersonWithAccountDTO {
   // ── Person ──────────────────────────────────────────────────────────────────
@@ -45,4 +45,15 @@ export class CreatePersonWithAccountDTO {
   @IsString()
   @ApiProperty({ description: 'City' })
   city: string;
+
+  @IsOptional()
+  @IsLatitude()
+  latitude?: number;
+
+  @IsOptional()
+  @IsLongitude()
+  longitude?: number;
+  @IsOptional()
+  @IsIn(['address', 'street', 'neighborhood', 'city', 'manual'])
+  locationAccuracy?: string;
 }

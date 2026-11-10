@@ -11,6 +11,17 @@ export class AddressService {
 
   constructor(@InjectRepository(Address) private addressRepository: Repository<Address>) {}
 
+  private validateCoordinates(address: AddressDTO) {
+    const { latitude, longitude } = address;
+    if (latitude == null && longitude == null) return;
+    if (latitude == null || longitude == null ||
+      String(latitude).trim() === '' || String(longitude).trim() === '' ||
+      !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude)) ||
+      Math.abs(Number(latitude)) > 90 || Math.abs(Number(longitude)) > 180) {
+      throw new HttpException('La dirección debe incluir una latitud y longitud válidas.', HttpStatus.BAD_REQUEST);
+    }
+  }
+
   async findById(id: number): Promise<AddressDTO | undefined> {
     const result = await this.addressRepository.findOne({
       where: { id },
@@ -34,6 +45,7 @@ export class AddressService {
   }
 
   async save(addressDTO: AddressDTO, creator?: string): Promise<AddressDTO | undefined> {
+    this.validateCoordinates(addressDTO);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (creator) {
       if (!entity.createdBy) {
@@ -46,6 +58,7 @@ export class AddressService {
   }
 
   async update(addressDTO: AddressDTO, updater?: string): Promise<AddressDTO | undefined> {
+    this.validateCoordinates(addressDTO);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (updater) {
       entity.lastModifiedBy = updater;

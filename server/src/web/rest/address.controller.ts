@@ -16,6 +16,8 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AddressDTO } from '../../service/dto/address.dto';
 import { AddressService } from '../../service/address.service';
+import { AddressGeocodingService } from '../../service/address-geocoding.service';
+import { GeocodeAddressDTO } from '../../service/dto/geocode-address.dto';
 import { Page, PageRequest } from '../../domain/base/pagination.entity';
 import { AuthGuard, RoleType, Roles, RolesGuard } from '../../security';
 import { HeaderUtil } from '../../client/header-util';
@@ -30,7 +32,13 @@ import { LoggingInterceptor } from '../../client/interceptors/logging.intercepto
 export class AddressController {
   logger = new Logger('AddressController');
 
-  constructor(private readonly addressService: AddressService) {}
+  constructor(private readonly addressService: AddressService, private readonly geocodingService: AddressGeocodingService) {}
+
+  @PostMethod('/locate')
+  @Roles(RoleType.ADMIN)
+  async locate(@Body() address: GeocodeAddressDTO) {
+    return this.geocodingService.locate(address);
+  }
 
   @Get('/')
   @Roles(RoleType.ADMIN)

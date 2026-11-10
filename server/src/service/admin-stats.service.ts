@@ -23,6 +23,42 @@ export class AdminStatsService {
     @InjectRepository(ActivityLog) private activityLogRepository: Repository<ActivityLog>,
   ) {}
 
+  async getSubscriberMap() {
+    // Aggregate every invoice per subscriber; pagination and the latest invoice
+    // must not hide older unpaid bills. Cancelled invoices never count as debt.
+    const rows = await this.personRepository.createQueryBuilder('p')
+      .leftJoin('p.address', 'a')
+      .leftJoin(Invoice, 'i', 'i.personId = p.id')
+      .select('p.id', 'id')
+      .addSelect('p.fullName', 'fullName')
+      .addSelect('p.documentNumber', 'documentNumber')
+      .addSelect('p.subscriberNumber', 'subscriberNumber')
+      .addSelect('a.id', 'addressId')
+      .addSelect('a.street', 'street')
+      .addSelect('a.houseNumber', 'houseNumber')
+      .addSelect('a.neighborhood', 'neighborhood')
+      .addSelect('a.city', 'city')
+      .addSelect('a.latitude', 'latitude')
+      .addSelect('a.longitude', 'longitude')
+      .addSelect('a.locationAccuracy', 'locationAccuracy')
+      .addSelect('SUM(CASE WHEN i.status = :pending THEN 1 ELSE 0 END)', 'pendingCount')
+      .addSelect('SUM(CASE WHEN i.status = :paid THEN 1 ELSE 0 END)', 'paidCount')
+      .addSelect('SUM(CASE WHEN i.status = :pending THEN i.amountDue ELSE 0 END)', 'pendingAmount')
+      .setParameters({ pending: InvoiceStatus.PENDING, paid: InvoiceStatus.PAID })
+      .groupBy('p.id').addGroupBy('a.id')
+      .orderBy('p.id', 'ASC').getRawMany();
+    return rows.map(row => ({
+      demo: process.env.BACKEND_ENV === 'local' && /^TEST-100[0-5]$/.test(row.documentNumber),
+      id: Number(row.id), fullName: row.fullName, subscriberNumber: row.subscriberNumber,
+      locationAccuracy: row.locationAccuracy,
+      addressId: row.addressId == null ? null : Number(row.addressId),
+      address: [row.street, row.houseNumber, row.neighborhood, row.city].filter(Boolean).join(', '),
+      latitude: row.latitude == null ? null : Number(row.latitude),
+      longitude: row.longitude == null ? null : Number(row.longitude),
+      pendingCount: Number(row.pendingCount), paidCount: Number(row.paidCount), pendingAmount: Number(row.pendingAmount),
+    }));
+  }
+
   async getStats(): Promise<AdminStatsDTO> {
     const activeUsers = await this.userRepository.count({ where: { activated: true } });
 

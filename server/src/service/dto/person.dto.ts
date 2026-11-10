@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 import { PersonStatus } from '../../domain/enumeration/person-status';
 import { BaseDTO } from './base.dto';
 
@@ -51,6 +52,9 @@ export class PersonDTO extends BaseDTO {
   savingsPercent?: number;
 
   @ApiProperty({ type: () => AddressDTO, description: 'address relationship' })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AddressDTO)
   address?: AddressDTO;
 
   // jhipster-needle-entity-add-field - JHipster will add fields here, do not remove

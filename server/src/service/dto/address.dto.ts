@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsLatitude, IsLongitude, IsIn } from 'class-validator';
 import { BaseDTO } from './base.dto';
 
 /**
@@ -24,10 +24,17 @@ export class AddressDTO extends BaseDTO {
   city: string;
 
   @ApiProperty({ description: 'latitude field', required: false })
+  @IsOptional()
+  @IsLatitude()
   latitude?: number;
 
   @ApiProperty({ description: 'longitude field', required: false })
+  @IsOptional()
+  @IsLongitude()
   longitude?: number;
 
   // jhipster-needle-entity-add-field - JHipster will add fields here, do not remove
+  @IsOptional()
+  @IsIn(['address', 'street', 'neighborhood', 'city', 'manual'])
+  locationAccuracy?: string;
 }

@@ -54,6 +54,13 @@ export class AdminController {
     @InjectRepository(Person) private personRepository: Repository<Person>,
   ) {}
 
+  @Get('/subscriber-map')
+  @Roles(RoleType.ADMIN)
+  @ApiOperation({ summary: 'Subscriber locations and aggregate invoice payment status' })
+  async getSubscriberMap() {
+    return this.adminStatsService.getSubscriberMap();
+  }
+
   @Get('/stats')
   @Roles(RoleType.ADMIN)
   @ApiOperation({ summary: 'Get executive stats' })

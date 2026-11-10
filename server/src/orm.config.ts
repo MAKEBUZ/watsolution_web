@@ -1,3 +1,5 @@
+import { AddressLocationAccuracy1793836800000 } from './migrations/1793836800000-AddressLocationAccuracy';
+import { AddressCoordinates1793750400000 } from './migrations/1793750400000-AddressCoordinates';
 import { AuthSession } from './domain/auth-session.entity';
 import { MobileOperation } from './domain/mobile-operation.entity';
 import { SecureMobile1791158400000 } from './migrations/1791158400000-SecureMobile';
@@ -102,6 +104,8 @@ function ormConfig(): TypeOrmModuleOptions {
       AddDocumentEmbeddings1749000000001,
       AddNotifications1749100000000,
       SecureMobile1791158400000,
+      AddressCoordinates1793750400000,
+      AddressLocationAccuracy1793836800000,
       // jhipster-needle-add-migration-to-ormconfig-migrations - JHipster will add code here, do not remove
     ],
     autoLoadEntities: true,

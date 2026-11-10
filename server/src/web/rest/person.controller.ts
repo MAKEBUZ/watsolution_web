@@ -90,6 +90,9 @@ export class PersonController {
         street: dto.street,
         houseNumber: dto.houseNumber,
         city: dto.city,
+        latitude: dto.latitude,
+        longitude: dto.longitude,
+        locationAccuracy: dto.locationAccuracy,
       },
       req.user?.login,
     );

@@ -22,11 +22,14 @@ export class Address extends BaseEntity {
   @Column({ name: 'city' })
   city: string;
 
-  @Column({ type: 'decimal', name: 'latitude', precision: 10, scale: 2, nullable: true })
+  @Column({ type: 'decimal', name: 'latitude', precision: 10, scale: 6, nullable: true })
   latitude?: number;
 
-  @Column({ type: 'decimal', name: 'longitude', precision: 10, scale: 2, nullable: true })
+  @Column({ type: 'decimal', name: 'longitude', precision: 10, scale: 6, nullable: true })
   longitude?: number;
+
+  @Column({ name: 'location_accuracy', type: 'varchar', nullable: true })
+  locationAccuracy?: string;
 
   // jhipster-needle-entity-add-field - JHipster will add fields here, do not remove
 }
