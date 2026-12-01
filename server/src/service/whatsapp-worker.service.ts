@@ -22,7 +22,7 @@ export class WhatsappWorkerService {
     this.running = true;
     try {
       whatsappSettings();
-      if (await this.templates.ready()) await this.scheduleNotifications();
+      if (await this.templates.readyAny()) await this.scheduleNotifications();
       // Claims are committed before contacting Meta. Interrupted/ambiguous sends are not automatically replayed.
       await this.db.query(`UPDATE whatsapp_outbox SET state='unknown',body=NULL,error_code='INTERRUPTED',updated_at=now()
         WHERE state='sending' AND updated_at<now()-interval '5 minutes'`);
@@ -45,15 +45,25 @@ export class WhatsappWorkerService {
   }
 
   async scheduleNotifications() {
+    // Unapproved event kinds must not fill the batch ahead of new invoices.
+    const readyKinds: string[] = [];
+    for (const kind of Object.keys(whatsappTemplates())) {
+      if (await this.templates.readyFor(kind)) readyKinds.push(kind);
+    }
+    if (!readyKinds.length) return;
     // Transactional invoice events include web, mobile and payment writers without changing their flows.
-    const events = await this.db.query(`SELECT e.id,e.kind,e.invoice_id,l.id AS link_id,l.phone
+    const events = await this.db.query(
+      `SELECT e.id,e.kind,e.invoice_id,l.id AS link_id,l.phone
       FROM whatsapp_invoice_event e JOIN invoice i ON i.id=e.invoice_id
       JOIN whatsapp_link l ON l.person_id=i."personId" ${validLinkJoin}
-      AND l.notifications=true AND e.created_at>=l.consent_at AND e.created_at>now()-interval '24 hours'
+      AND e.kind=ANY($1::varchar[]) AND l.notifications=true AND e.created_at>=l.consent_at AND e.created_at>now()-interval '24 hours'
       AND ((e.kind='invoice.created' AND i.status='PENDING') OR (e.kind='invoice.paid' AND i.status='PAID'))
       AND NOT EXISTS(SELECT 1 FROM whatsapp_outbox o WHERE o.dedup_key='event:'||e.id||':'||l.id)
-      ORDER BY e.id LIMIT 100`);
+      ORDER BY e.id LIMIT 100`,
+      [readyKinds],
+    );
     for (const row of events) await this.enqueue(row, `event:${row.id}:${row.link_id}`);
+    if (!readyKinds.includes('invoice.due_soon')) return;
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(
       new Date(),
     );
@@ -72,6 +82,7 @@ export class WhatsappWorkerService {
   }
 
   private async enqueue(row: any, key: string) {
+    if (!(await this.templates.readyFor(row.kind))) return;
     await this.db.query(
       `INSERT INTO whatsapp_outbox(id,dedup_key,link_id,phone,kind,invoice_id,expires_at)
       VALUES($1,$2,$3,$4,$5,$6,now()+interval '24 hours') ON CONFLICT DO NOTHING`,
@@ -101,7 +112,7 @@ export class WhatsappWorkerService {
         ]);
         allowed = !!link;
         if (job.kind !== 'reply') {
-          allowed = allowed && !!link?.notifications && (await this.templates.ready());
+          allowed = allowed && !!link?.notifications && (await this.templates.readyFor(job.kind));
           const [invoice] = await q.query('SELECT status,"personId" AS person_id,due_date::text FROM invoice WHERE id=$1', [
             job.invoice_id,
           ]);

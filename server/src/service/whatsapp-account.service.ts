@@ -37,7 +37,7 @@ export class WhatsappAccountService {
       phone: link ? `•••• ${link.phone.slice(-4)}` : null,
       expiresAt: link?.expires_at ?? null,
       notifications: !!link?.notifications,
-      notificationsAvailable: await this.templates.ready(),
+      notificationsAvailable: await this.templates.readyAny(),
       businessPhone: /^\d{8,15}$/.test(process.env.WHATSAPP_BUSINESS_PHONE || '') ? process.env.WHATSAPP_BUSINESS_PHONE : null,
     };
   }
@@ -97,7 +97,7 @@ export class WhatsappAccountService {
 
   async preferences(userId: number, enabled: unknown) {
     if (typeof enabled !== 'boolean') throw new BadRequestException('Selecciona si deseas recibir avisos.');
-    if (enabled && !(await this.templates.ready()))
+    if (enabled && !(await this.templates.readyAny()))
       throw new ConflictException('Los avisos están pendientes de habilitación de sus plantillas.');
     await this.db.transaction(async q => {
       await q.query('SELECT pg_advisory_xact_lock(48100, $1)', [userId]);

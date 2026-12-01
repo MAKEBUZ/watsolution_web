@@ -32,9 +32,11 @@ export function whatsappSettings() {
   }
   return result;
 }
-export const notificationsReady = () =>
+export const notificationsReady = (type?: string) =>
   process.env.WHATSAPP_NOTIFICATIONS_ENABLED === 'true' &&
-  Object.values(whatsappTemplates()).every(name => /^[a-z][a-z0-9_]{0,511}$/.test(name));
+  (type ? [whatsappTemplates()[type]] : Object.values(whatsappTemplates())).every(
+    name => typeof name === 'string' && /^[a-z][a-z0-9_]{0,511}$/.test(name),
+  );
 
 export type WhatsappIntent = 'link' | 'unlink' | 'stop' | 'invoices' | 'consumption' | 'help';
 export function whatsappIntent(text: string): WhatsappIntent {

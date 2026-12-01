@@ -15,15 +15,19 @@ export class WhatsappTemplateService {
       name,
       status: this.results[name]?.status || 'UNAVAILABLE',
       body: this.results[name]?.body || '',
-      available: notificationsReady() && !!this.results[name]?.approved,
+      available: notificationsReady(type) && !!this.results[name]?.approved,
     }));
   }
   async readyFor(type: string) {
     await this.ready();
-    return notificationsReady() && !!this.results[whatsappTemplates()[type]]?.approved;
+    return notificationsReady(type) && !!this.results[whatsappTemplates()[type]]?.approved;
+  }
+  async readyAny(): Promise<boolean> {
+    await this.ready();
+    return Object.entries(whatsappTemplates()).some(([type, name]) => notificationsReady(type) && !!this.results[name]?.approved);
   }
   async ready(): Promise<boolean> {
-    if (!notificationsReady()) return false;
+    if (!Object.keys(whatsappTemplates()).some(type => notificationsReady(type))) return false;
     if (Date.now() - this.checkedAt < 300000) return this.approved;
     return (this.pending ??= this.check().finally(() => {
       this.pending = undefined;
@@ -34,7 +38,11 @@ export class WhatsappTemplateService {
     this.results = {};
     try {
       const config = whatsappSettings();
-      const required = new Set(Object.values(whatsappTemplates()));
+      const required = new Set(
+        Object.entries(whatsappTemplates())
+          .filter(([type]) => notificationsReady(type))
+          .map(([, name]) => name),
+      );
       let after = '';
       for (let page = 0; page < 10 && required.size; page++) {
         const query = new URLSearchParams({
@@ -43,11 +51,14 @@ export class WhatsappTemplateService {
           appsecret_proof: createHmac('sha256', config.appSecret).update(config.accessToken).digest('hex'),
         });
         if (after) query.set('after', after);
-        const response = await fetch(`https://graph.facebook.com/${config.version}/${config.wabaId}/message_templates?${query}`, {
-          headers: { Authorization: `Bearer ${config.accessToken}` },
-          redirect: 'error',
-          signal: AbortSignal.timeout(8000),
-        });
+        const response = await fetch(
+          `https://graph.facebook.com/${config.version}/${config.wabaId}/message_templates?${query.toString()}`,
+          {
+            headers: { Authorization: `Bearer ${config.accessToken}` },
+            redirect: 'error',
+            signal: AbortSignal.timeout(8000),
+          },
+        );
         if (!response.ok) throw new Error('Template lookup unavailable');
         const data = (await response.json()) as any;
         for (const template of Array.isArray(data.data) ? data.data : []) {
@@ -65,7 +76,7 @@ export class WhatsappTemplateService {
         if (!data.paging?.next || typeof data.paging?.cursors?.after !== 'string' || data.paging.cursors.after.length > 2000) break;
         after = data.paging.cursors.after;
       }
-      this.approved = required.size === 0;
+      this.approved = notificationsReady() && required.size === 0;
     } catch {
       this.results = {};
       /* Keep notifications unavailable until the provider confirms approval. */
