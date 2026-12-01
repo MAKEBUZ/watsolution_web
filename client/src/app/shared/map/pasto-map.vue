@@ -77,7 +77,7 @@ function showAll() {
 }
 
 onMounted(() => {
-  map = L.map(container.value!, { scrollWheelZoom: false, zoomAnimation: false }).setView(coordinates(props.latitude, props.longitude) ?? PASTO_CENTER, props.editable ? 16 : 13);
+  map = L.map(container.value!, { scrollWheelZoom: true, touchZoom: true, keyboard: true, zoomAnimation: false }).setView(coordinates(props.latitude, props.longitude) ?? PASTO_CENTER, props.editable ? 16 : 13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
