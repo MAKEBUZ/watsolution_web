@@ -61,36 +61,15 @@ export class AddressGeocodingService {
   private async search(parts: ReturnType<typeof addressSearchParts>, context: SearchContext): Promise<GeocodingResult> {
     const region = [context.city, context.state, context.country].filter(Boolean).join(', ');
     if (parts.street && parts.number) {
-      const features = await this.request(`${parts.street} ${parts.number}, ${region}`, context);
+      const features = await this.request(`${parts.street} ${parts.number}, ${parts.neighborhood}, ${region}`, context);
       const match = features.find(feature => {
         const p = feature.properties;
-        return normalizeStreet(p.street) === parts.street &&
+        return (!parts.neighborhood || [p.district, p.locality, p.neighbourhood, p.suburb].some(name => normalizeLocation(name).replace(/^barrio\s+/, '') === parts.neighborhood)) && normalizeStreet(p.street) === parts.street &&
           normalizeLocation(p.housenumber).replace(/\s/g, '') === normalizeLocation(parts.number).replace(/\s/g, '');
       });
       if (match) return this.result(match, 'address', `${parts.street} # ${parts.number}, ${region}`);
     }
-    if (parts.neighborhood) {
-      const features = await this.request(`${parts.neighborhood}, ${region}`, context);
-      const match = features.find(feature => {
-        const p = feature.properties;
-        return normalizeLocation(p.name).replace(/^barrio\s+/, '') === parts.neighborhood &&
-          p.osm_key === 'place' && ['neighbourhood', 'suburb', 'quarter'].includes(p.osm_value);
-      });
-      if (match) return this.result(match, 'neighborhood', `${match.properties.name}, ${region} — referencia del barrio`);
-    }
-    if (parts.street) {
-      const features = await this.request(`${parts.street}, ${region}`, context);
-      const match = features.find(feature => feature.properties.type === 'street' && normalizeStreet(feature.properties.name) === parts.street);
-      if (match) return this.result(match, 'street', `${match.properties.name}, ${region} — referencia de la vía`);
-    }
-    // This is explicitly a city reference, never a claimed house-level match.
-    if (Number.isFinite(context.latitude) && Number.isFinite(context.longitude)) {
-      return { latitude: context.latitude!, longitude: context.longitude!, locationAccuracy: 'city', label: `${region} — referencia de la ciudad; vivienda sin confirmar` };
-    }
-    const cities = await this.request(region, context);
-    const city = cities.find(feature => ['city', 'town', 'village', 'municipality'].includes(feature.properties.osm_value) && normalizeLocation(feature.properties.name) === normalizeLocation(context.city));
-    if (city) return this.result(city, 'city', `${region} — referencia de la ciudad; vivienda sin confirmar`);
-    throw new BadRequestException('No se encontró la dirección. Selecciona la vivienda directamente en el mapa.');
+    throw new BadRequestException('No se pudo confirmar la vivienda con su calle, número y barrio. Selecciona su ubicación exacta en el mapa.');
   }
 
   private result(feature: any, locationAccuracy: LocationAccuracy, label: string): GeocodingResult {

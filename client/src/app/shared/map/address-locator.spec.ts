@@ -20,8 +20,8 @@ describe('address location without coordinate entry', () => {
     vi.mocked(axios.post).mockResolvedValue({ data: result });
     const { wrapper, address } = form();
     await flushPromises();
-    expect(address.latitude).toBe(result.latitude);
-    expect(wrapper.text()).toContain('Ubicación aproximada del barrio');
+    expect(address.latitude).toBeUndefined();
+    expect(wrapper.text()).toContain('La búsqueda no confirmó la vivienda');
     expect(wrapper.find('input').exists()).toBe(false);
     expect(axios.post).toHaveBeenCalledWith('/api/addresses/locate', expect.objectContaining({ street: 'call 19#18-40', neighborhood: 'el prado', city: 'Pasto' }));
     wrapper.unmount();

@@ -15,8 +15,9 @@ export class AddressService {
 
   async prepareLocation<T extends AddressDTO>(address: T): Promise<T> {
     AddressService.validateCoordinates(address);
-    if (address.latitude != null && address.longitude != null) return address;
+    if (address.latitude != null && address.longitude != null && ['address', 'manual'].includes(address.locationAccuracy)) return address;
     const { latitude, longitude, locationAccuracy } = await this.geocoding.locate(address);
+    if (!['address', 'manual'].includes(locationAccuracy)) throw new HttpException('Confirma la ubicación exacta de la vivienda en el mapa.', HttpStatus.BAD_REQUEST);
     return { ...address, latitude, longitude, locationAccuracy };
   }
 

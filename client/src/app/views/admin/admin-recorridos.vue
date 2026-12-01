@@ -5,7 +5,7 @@ import { MapPin, Route, Search, X, ChevronUp, ChevronDown } from 'lucide-vue-nex
 import AdminShell from '@/core/layout/admin-shell.vue';
 import RouteMap from '@/components/mapcn/route-map.vue';
 import Pagination from '@/shared/pagination.vue';
-import { coordinates, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
+import { confirmedLocation, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
 const mapPeople = ref<SubscriberLocation[]>([]);
 let refreshTimer: ReturnType<typeof setInterval>;
 let disposed = false;
@@ -23,11 +23,11 @@ const candidates = ref<any[]>([]),
   manualLat = ref<number | null>(null),
   manualLng = ref<number | null>(null);
 const size = 8;
-const located = (p: any) => p.address?.latitude != null && p.address?.longitude != null;
+const located = (p: any) => confirmedLocation(p.address);
 const address = (p: any) =>
   [p.address?.street, p.address?.houseNumber, p.address?.neighborhood, p.address?.city].filter(Boolean).join(', ');
 const markers = computed(() => {
-  const rows = mapPeople.value.filter(p => coordinates(p.latitude, p.longitude))
+  const rows = mapPeople.value.filter(p => confirmedLocation(p))
     .map(p => ({ id: p.id, name: p.fullName, longitude: Number(p.longitude), latitude: Number(p.latitude) }));
   const order: number[] = plan.value?.stops.map((p: any) => p.personId) ?? [];
   return [...rows.filter(p => order.includes(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
@@ -86,8 +86,8 @@ function move(i: number, delta: number) {
 async function locate(p: any) {
   locating.value = p;
   candidates.value = [];
-  manualLat.value = p.address?.latitude == null ? null : Number(p.address.latitude);
-  manualLng.value = p.address?.longitude == null ? null : Number(p.address.longitude);
+  manualLat.value = confirmedLocation(p.address) ? Number(p.address.latitude) : null;
+  manualLng.value = confirmedLocation(p.address) ? Number(p.address.longitude) : null;
   await run(async () => {
     candidates.value = (await axios.get(`api/admin/routes/people/${p.id}/geocode`)).data;
   });
@@ -96,7 +96,7 @@ async function saveLocation(p: any) {
   if (!locating.value) return;
   await run(async () => {
     await axios.put(`api/admin/routes/people/${locating.value.id}/location`, { latitude: p.latitude, longitude: p.longitude });
-    locating.value.address = { ...locating.value.address, latitude: p.latitude, longitude: p.longitude };
+    locating.value.address = { ...locating.value.address, latitude: p.latitude, longitude: p.longitude, locationAccuracy: 'manual' };
     selected.value = selected.value.map(row => (row.id === locating.value.id ? { ...row, address: { ...locating.value.address } } : row));
     plan.value = null;
     locating.value = null;

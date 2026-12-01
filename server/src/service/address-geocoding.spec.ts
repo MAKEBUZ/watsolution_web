@@ -20,31 +20,32 @@ describe('address lookup', () => {
   it.each(['Calle 19 Norte # 18-40', 'Calle 19 Norte No. 18-40', 'Calle 19 Norte número 18-40', 'Calle 19 Norte N° 18-40'])('preserves street directions and recognizes the house number in %s', street => {
     expect(addressSearchParts({ ...input, street })).toEqual({ street: 'calle 19 norte', number: '18-40', neighborhood: 'el prado' });
   });
-  it('does not confuse fuzzy house results with the address, then finds El Prado and caches it', async () => {
-    fetchMock.mockResolvedValueOnce(response([feature({ type: 'house', street: 'Carrera 25', housenumber: 'Calle 19' })]))
-      .mockResolvedValueOnce(response([feature({ type: 'house', name: 'Maderas El Prado' }), feature({ osm_key: 'place', osm_value: 'neighbourhood', name: 'El Prado' })]));
-    const result = await service.locate(input);
-    expect(result).toMatchObject({ latitude: 1.20898, longitude: -77.274209, locationAccuracy: 'neighborhood' });
-    expect(await service.locate(input)).toEqual(result);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+  it('rejects fuzzy house matches instead of replacing the home with a neighborhood', async () => {
+    fetchMock.mockResolvedValue(response([feature({ street: 'Carrera 25', housenumber: 'Calle 19', district: 'El Prado' })]));
+    await expect(service.locate(input)).rejects.toThrow('No se pudo confirmar');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it.each(['Otro barrio', undefined])('rejects an unverified or different neighborhood %s', async district => {
+    fetchMock.mockResolvedValue(response([feature({ street: 'Calle 19', housenumber: '18-40', district })]));
+    await expect(service.locate(input)).rejects.toThrow('No se pudo confirmar');
   });
   it('accepts a matching house and normalizes six decimal places', async () => {
-    fetchMock.mockResolvedValue(response([feature({ street: 'Calle 19', housenumber: '18-40' })]));
+    fetchMock.mockResolvedValue(response([feature({ street: 'Calle 19', housenumber: '18-40', district: 'El Prado' })]));
     expect(await service.locate(input)).toMatchObject({ locationAccuracy: 'address' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it('labels city-only fallback and rejects wrong-city or out-of-bounds places', async () => {
     fetchMock.mockResolvedValue(response([feature({ name: 'El Prado', osm_key: 'place', osm_value: 'neighbourhood', city: 'Bogotá' }, [-74, 4])]));
-    expect(await service.locate({ city: 'Pasto', neighborhood: 'El Prado' })).toMatchObject({ locationAccuracy: 'city' });
-    expect(await service.locate({ city: 'Medellín', countryCode: 'CO', stateCode: 'ANT' })).toMatchObject({ locationAccuracy: 'city', latitude: expect.any(Number) });
+    await expect(service.locate({ city: 'Pasto', neighborhood: 'El Prado' })).rejects.toThrow('No se pudo confirmar');
+    await expect(service.locate({ city: 'Medellín', countryCode: 'CO', stateCode: 'ANT' })).rejects.toThrow('No se pudo confirmar');
   });
   it('searches outside Pasto and includes the selected region in the request and cache', async () => {
-    fetchMock.mockResolvedValue(response([feature({ city: 'Medellín', state: 'Antioquia', street: 'Calle 19', housenumber: '18-40' }, [-75.57, 6.24])]));
+    fetchMock.mockResolvedValue(response([feature({ city: 'Medellín', state: 'Antioquia', street: 'Calle 19', housenumber: '18-40', district: 'El Prado' }, [-75.57, 6.24])]));
     expect(await service.locate({ ...input, city: 'Medellín', stateCode: 'ANT', countryCode: 'CO' })).toMatchObject({ locationAccuracy: 'address', latitude: 6.24 });
     const url = fetchMock.mock.calls[0][0] as URL;
     expect(url.searchParams.get('q')).toContain('Medellín, Antioquia, Colombia');
     expect(url.searchParams.has('bbox')).toBe(false);
-    expect(await service.locate(input)).toMatchObject({ locationAccuracy: 'city' });
+    await expect(service.locate(input)).rejects.toThrow('No se pudo confirmar');
     expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
   });
   it('validates country/state combinations', async () => {

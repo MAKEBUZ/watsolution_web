@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coordinates, paymentState } from './subscriber-map.model';
+import { coordinates, paymentState, confirmedLocation } from './subscriber-map.model';
 
 describe('subscriber map payment states', () => {
   it('stays red with an older pending invoice even if more recent invoices were paid', () => {
@@ -17,4 +17,11 @@ describe('subscriber map payment states', () => {
   it.each([[null, null], ['', ''], [undefined, -77], [NaN, 0], [91, 0], [0, -181], ['bad', 1]])('omits unknown or invalid locations (%s, %s)', (lat, lng) => {
     expect(coordinates(lat, lng)).toBeNull();
   });
+});
+
+it.each(['city', 'street', 'neighborhood', null])('does not use approximate or unclassified points as homes: %s', locationAccuracy => {
+  expect(confirmedLocation({ latitude: 1.21, longitude: -77.28, locationAccuracy })).toBe(false);
+});
+it.each(['address', 'manual'])('allows confirmed home locations: %s', locationAccuracy => {
+  expect(confirmedLocation({ latitude: 1.21, longitude: -77.28, locationAccuracy })).toBe(true);
 });

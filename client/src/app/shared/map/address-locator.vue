@@ -4,14 +4,14 @@ import axios from 'axios';
 import type { IAddress, LocationAccuracy } from '@/shared/model/address.model';
 import PastoMap from './pasto-map.vue';
 import AddressFields from './address-fields.vue';
-import { coordinates, locationDescription } from './subscriber-map.model';
+import { confirmedLocation, locationDescription } from './subscriber-map.model';
 const props = defineProps<{ address: IAddress }>();
 const emit = defineEmits<{ select: [location: Partial<IAddress>] }>();
 const busy = ref(false);
 const error = ref('');
 const resultLabel = ref('');
 const signature = computed(() => JSON.stringify([props.address.street, props.address.houseNumber, props.address.neighborhood, props.address.city, props.address.countryCode, props.address.stateCode]));
-const hasLocation = computed(() => Boolean(coordinates(props.address.latitude, props.address.longitude)));
+const hasLocation = computed(() => confirmedLocation(props.address));
 let generation = 0;
 let task: Promise<boolean> | undefined;
 let disposed = false;
@@ -35,6 +35,7 @@ function locate(): Promise<boolean> {
     try {
       const { data } = await axios.post<{ latitude: number; longitude: number; locationAccuracy: LocationAccuracy; label: string }>('/api/addresses/locate', { street, houseNumber, neighborhood, city, countryCode, country, stateCode, state });
       if (disposed || generation !== requestGeneration) return false;
+      if (!confirmedLocation(data)) { error.value = 'La búsqueda no confirmó la vivienda. Selecciona su ubicación exacta en el mapa.'; return false; }
       emit('select', { latitude: data.latitude, longitude: data.longitude, locationAccuracy: data.locationAccuracy });
       resultLabel.value = data.label;
       return true;
@@ -57,12 +58,13 @@ onMounted(() => { if (!hasLocation.value && props.address.city && (props.address
       <div><h3>Ubicación de la dirección</h3><p>Selecciona país, departamento y ciudad; completa la dirección para buscarla. No necesitas escribir coordenadas.</p></div>
       <button type="button" :disabled="busy" @click="locate">{{ busy ? 'Buscando dirección…' : 'Ubicar con la dirección' }}</button>
     </div>
-    <p v-if="busy" role="status">Buscando la vivienda y, si no está registrada, una referencia del barrio.</p>
+    <p v-if="busy" role="status">Buscando una coincidencia de calle, número y barrio.</p>
+    <p v-if="!hasLocation && !busy">Vivienda pendiente de confirmar. Las referencias de ciudad, barrio o calle no se guardan como ubicación exacta.</p>
     <p v-if="error" role="alert" class="lookup-error">{{ error }}</p>
     <div v-if="hasLocation" class="lookup-result" role="status">
       <strong>{{ locationDescription(address.locationAccuracy) }}</strong>
       <span v-if="resultLabel">{{ resultLabel }}</span>
-      <span v-if="['neighborhood', 'street', 'city'].includes(address.locationAccuracy ?? '')">Puedes guardar esta referencia aproximada o hacer clic en la vivienda para afinarla.</span>
+      <span v-if="['neighborhood', 'street', 'city'].includes(address.locationAccuracy ?? '')">Esta referencia no confirma la vivienda. Selecciona su ubicación exacta.</span>
     </div>
     <PastoMap editable :latitude="address.latitude" :longitude="address.longitude" :location-accuracy="address.locationAccuracy" @select="manualSelect" />
     <small>Búsqueda: Photon · datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small>

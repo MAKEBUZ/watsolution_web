@@ -39,3 +39,7 @@ export function locationDescription(accuracy?: LocationAccuracy | null) {
   };
   return accuracy ? labels[accuracy] || 'Ubicación registrada' : 'Ubicación registrada';
 }
+
+export function confirmedLocation(p: { latitude?: unknown; longitude?: unknown; locationAccuracy?: string | null } | null | undefined) {
+  return !!p && ['address', 'manual'].includes(p.locationAccuracy ?? '') && !!coordinates(p.latitude, p.longitude);
+}

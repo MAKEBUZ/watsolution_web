@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import PastoMap from './pasto-map.vue';
-import { coordinates, paymentState, type SubscriberLocation } from './subscriber-map.model';
+import { confirmedLocation, paymentState, type SubscriberLocation } from './subscriber-map.model';
 const props = defineProps<{ revision?: number }>();
 const people = ref<SubscriberLocation[]>([]);
 const loading = ref(false);
@@ -12,7 +12,7 @@ const search = ref('');
 const updated = ref('');
 let timer: ReturnType<typeof setInterval>;
 let disposed = false;
-const located = computed(() => people.value.filter(p => coordinates(p.latitude, p.longitude)));
+const located = computed(() => people.value.filter(p => confirmedLocation(p)));
 const missing = computed(() => people.value.length - located.value.length);
 const visible = computed(() => located.value.filter(p =>
   (filter.value === 'all' || paymentState(p).key === filter.value) &&

@@ -1,3 +1,4 @@
+import { AddressGeocodingService } from './address-geocoding.service';
 import { BadRequestException, HttpException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { Person } from '../domain/person.entity';
@@ -21,9 +22,8 @@ export const addressLabel = (a: Partial<Address>) =>
 
 @Injectable()
 export class RoutesService {
-  private nextGeocode = 0;
+  private readonly preciseGeocoding = new AddressGeocodingService();
   private nextRoute = 0;
-  private cache = new Map<string, { time: number; data: any[] }>();
   constructor(private readonly db: DataSource) {}
   private async person(id: number) {
     const person = await this.db.getRepository(Person).findOne({ where: { id }, relations: { address: true } });
@@ -46,26 +46,10 @@ export class RoutesService {
   }
   async geocode(id: number) {
     const person = await this.person(id);
-    if (!person.address.city || !person.address.street)
-      throw new BadRequestException('Completa ciudad y calle antes de buscar la dirección.');
-    const address = addressLabel(person.address);
-    const cached = this.cache.get(address);
-    if (cached && Date.now() - cached.time < 86400000) return cached.data;
-    if (Date.now() < this.nextGeocode) throw new HttpException('Espera un momento antes de buscar otra dirección.', 429);
-    this.nextGeocode = Date.now() + 1100;
-    const url = new URL(process.env.GEOCODING_URL || 'https://nominatim.openstreetmap.org/search');
-    url.search = new URLSearchParams({ q: address, format: 'jsonv2', limit: '5', countrycodes: 'co' }).toString();
-    const data = await this.json(url);
-    if (!Array.isArray(data)) throw new ServiceUnavailableException();
-    const results = data
-      .map(p => ({ label: String(p.display_name), latitude: Number(p.lat), longitude: Number(p.lon) }))
-      .filter(
-        p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && Math.abs(p.latitude) <= 90 && Math.abs(p.longitude) <= 180,
-      );
-    if (this.cache.size >= 1000) this.cache.delete(this.cache.keys().next().value);
-    this.cache.set(address, { time: Date.now(), data: results });
-    return results;
+    const result = await this.preciseGeocoding.locate(person.address);
+    return [result];
   }
+
   async saveLocation(id: number, body: unknown) {
     const [longitude, latitude] = coordinates(body);
     const person = await this.person(id);
@@ -85,7 +69,7 @@ export class RoutesService {
     const rows = await this.db.getRepository(Person).find({ where: { id: In(ids) }, relations: { address: true } });
     const stops = ids.map(id => {
       const p = rows.find(row => row.id === id);
-      if (!p?.address || p.address.latitude == null || p.address.longitude == null)
+      if (!p?.address || !['address', 'manual'].includes(p.address.locationAccuracy) || p.address.latitude == null || p.address.longitude == null)
         throw new BadRequestException('Todas las viviendas deben tener una ubicación confirmada.');
       return {
         personId: id,
