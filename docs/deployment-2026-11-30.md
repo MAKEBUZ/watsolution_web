@@ -45,3 +45,17 @@ No se realizaron cobros reales ni se enviaron mensajes de WhatsApp como prueba. 
 ## Reversión de aplicación
 
 El respaldo conserva `compose.rollback.yaml`, `api.env.rollback`, `Caddyfile.rollback` y `database.dump`. Para volver a las imágenes anteriores, restaurar los dos primeros archivos a sus rutas originales y recrear únicamente `api` y `client` con el Compose de producción. Las columnas nuevas son aditivas y no requieren borrar datos para esa reversión. La restauración completa de la base es una operación distinta y no debe usarse para revertir únicamente la interfaz.
+
+## Actualizaciones de ubicación posteriores
+
+El cliente `release-6bb40e9` elimina la lista de direcciones pendientes del mapa y abre la ubicación desde las acciones de Usuarios, mediante un diálogo centrado. La prueba de navegador cubre escritorio, móvil, colisión de estilos con recorridos, guardado y cierre sin guardar.
+
+La API `release-52e8e90` guarda automáticamente la ubicación antes de completar un registro de usuario sin coordenadas. La misma preparación se usa al guardar direcciones, preservando las coordenadas ya proporcionadas y el nivel de precisión. La consulta geográfica ocurre antes de la transacción de creación de cuenta; si no se puede resolver la dirección, no se crean cuentas parciales y se debe corregir la dirección o seleccionar el punto manualmente. Se corrigieron también los campos opcionales nulos de registros antiguos.
+
+Validación: 246 pruebas del backend aprobadas; en una copia restaurada se verificó por HTTP el registro sin coordenadas y su aparición inmediata en los datos del mapa. El nuevo dato de esa prueba se eliminó al retirar la base aislada.
+
+La actualización de registros existentes se ejecuta explícitamente con `server/integration/backfill-subscriber-locations.cjs --apply`, después de respaldar la base. Solo considera direcciones asociadas a personas que no tienen coordenadas completas. Antes de escribir, compara la dirección y las coordenadas originales para no sobrescribir una edición concurrente. Cada resultado conserva su precisión de barrio, vía o ciudad; las direcciones ficticias o incompletas se informan como no resueltas.
+
+Respaldo y primera ejecución: `/opt/watsolution/releases/20261130-auto-b453d27/`. Corrección de campos nulos y segunda ejecución: `/opt/watsolution/releases/20261130-auto-52e8e90/`. No se requieren nuevas migraciones de esquema.
+
+Resultado: 11 ubicaciones nuevas guardadas y una existente conservada, para 12 de 16 usuarios ubicados. Permanecen cuatro registros sin ubicación válida, con ciudad `ciudad` o `Demostración`; requieren una dirección real. La tabla de noticias permanece vacía.
