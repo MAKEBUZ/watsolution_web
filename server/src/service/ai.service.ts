@@ -26,28 +26,79 @@ export class AiService {
     if (typeof message !== 'string' || !message.trim() || message.length > 1000) throw new BadRequestException('Invalid message');
   }
 
+  private normalize(message: string): string {
+    return message.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  private guidance(message: string): string | undefined {
+    const text = this.normalize(message);
+    if (/soporte|contact|telefono|atencion|correo|ayuda humana/.test(text)) {
+      return 'Línea de atención: 3152161210. Comunícate con esta línea para recibir soporte del acueducto.';
+    }
+    if (/como.*pag|donde.*pag|metodos? de pago|pagar.*factura/.test(text)) {
+      return 'Para pagar, abre Pagos, selecciona una factura pendiente y pulsa el botón de Bold. Al completar el pago, vuelve al comercio para verificar su estado. Si necesitas ayuda, llama al 3152161210.';
+    }
+    return undefined;
+  }
+
   async chat(userId: number, message: string): Promise<{ reply: string }> {
     this.validateMessage(message);
-    const invoices = await this.invoiceRepository.find({ where: { person: { userId: String(userId) } }, order: { issueDate: 'DESC' }, take: 20 });
-    return { reply: this.localSummary(invoices) };
+    const guidance = this.guidance(message);
+    if (guidance) return { reply: guidance };
+    // Resolve identity exclusively from the authenticated session, never from the prompt.
+    const person = await this.personRepository.findOne({ where: { userId: String(userId) } });
+    if (!person) return { reply: 'Tu cuenta no tiene un suscriptor vinculado. Comunícate con la línea de atención 3152161210.' };
+    const invoices = await this.invoiceRepository.find({ where: { person: { id: person.id } }, order: { issueDate: 'DESC', id: 'DESC' } });
+    return { reply: this.localAnswer(message, person, invoices) };
   }
 
   async adminChat(message: string): Promise<{ reply: string }> {
     this.validateMessage(message);
+    const guidance = this.guidance(message);
+    if (guidance) return { reply: guidance };
     const document = message.match(/\b\d{6,12}\b/)?.[0];
-    if (!document) return { reply: 'Indica la cédula del suscriptor para consultar su facturación. La consulta se procesa dentro de WatSolution.' };
+    if (!document) return { reply: 'Indica la cédula del suscriptor junto con tu consulta sobre saldo, facturas pagadas o consumo.' };
     const person = await this.personRepository.findOne({ where: { documentNumber: document } });
     if (!person) return { reply: 'No se encontró el suscriptor.' };
-    const invoices = await this.invoiceRepository.find({ where: { person: { id: person.id } }, order: { issueDate: 'DESC' }, take: 20 });
-    return { reply: this.localSummary(invoices) };
+    const invoices = await this.invoiceRepository.find({ where: { person: { id: person.id } }, order: { issueDate: 'DESC', id: 'DESC' } });
+    return { reply: this.localAnswer(message, person, invoices) };
   }
 
-  private localSummary(invoices: Invoice[]): string {
-    // Personal billing and free-form prompts never leave the application backend.
-    if (!invoices.length) return 'No hay facturas disponibles para esta cuenta.';
+  private localAnswer(message: string, person: Person, invoices: Invoice[]): string {
+    const text = this.normalize(message);
+    const name = person.fullName;
+    const money = (value: number) => '$' + value.toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' COP';
     const pending = invoices.filter(invoice => invoice.status === 'PENDING');
-    const cents = pending.reduce((sum, invoice) => sum + Math.round(Number(invoice.amountDue) * 100), 0);
-    return 'Consulta de las últimas ' + invoices.length + ' facturas. Pendientes: ' + pending.length + '. Saldo pendiente de esta consulta: $' + (cents / 100).toLocaleString('es-CO') + ' COP. Revisa el detalle de facturas para ver el historial completo.';
+    const paid = invoices.filter(invoice => invoice.status === 'PAID');
+    const total = (items: Invoice[]) => items.reduce((sum, invoice) => sum + Math.round(Number(invoice.amountDue) * 100), 0) / 100;
+    const detail = (items: Invoice[]) => items.slice(0, 5).map(invoice =>
+      'Factura #' + invoice.id + ' (' + String(invoice.issueDate).slice(0, 10) + '): ' + money(Number(invoice.amountDue)),
+    ).join('\n');
+    if (/consum|m3|m³|metros|agua gast|gaste/.test(text)) {
+      const billed = invoices.filter(invoice => invoice.status !== 'CANCELLED');
+      if (!billed.length) return name + ', todavía no tienes consumo facturado registrado.';
+      const recent = billed.slice(0, 5);
+      return name + ', estos son tus últimos consumos facturados:\n' + recent.map(invoice =>
+        String(invoice.issueDate).slice(0, 10) + ': ' + Number(invoice.consumptionM3).toLocaleString('es-CO') + ' m³ (factura #' + invoice.id + ').',
+      ).join('\n') + '\nEl consumo corresponde a cada factura, no al valor acumulado del medidor.';
+    }
+    if (/pagad|pagos|pague|abono|cancelad/.test(text)) {
+      return paid.length
+        ? name + ', tienes ' + paid.length + ' facturas pagadas por ' + money(total(paid)) + '. Últimas facturas pagadas:\n' + detail(paid)
+        : name + ', no tienes facturas registradas como pagadas.';
+    }
+    if (/deud|saldo|debo|pendiente|mora/.test(text)) {
+      return pending.length
+        ? name + ', tienes ' + pending.length + ' facturas pendientes. Tu saldo pendiente total es ' + money(total(pending)) + '.\n' + detail(pending)
+        : name + ', no tienes facturas pendientes de pago.';
+    }
+    if (/factur|recibo|cuenta|\bcedula\b|\b\d{6,12}\b/.test(text)) {
+      if (!invoices.length) return name + ', no tienes facturas registradas.';
+      return name + ', tienes ' + invoices.length + ' facturas: ' + paid.length + ' pagadas y ' + pending.length + ' pendientes. Saldo pendiente: ' + money(total(pending)) + '. Últimas facturas:\n' + invoices.slice(0, 5).map(invoice =>
+        detail([invoice]) + ' — ' + ({ PAID: 'Pagada', PENDING: 'Pendiente', CANCELLED: 'Cancelada' }[invoice.status] ?? invoice.status),
+      ).join('\n');
+    }
+    return name + ', puedo consultar tu saldo pendiente, tus facturas pagadas y tu consumo facturado, o explicarte cómo pagar. Pulsa «Volver a preguntar» y elige una de estas consultas. Línea de atención: 3152161210.';
   }
 
   async indexDocument(content: string, metadata: Record<string, any> = {}): Promise<void> {

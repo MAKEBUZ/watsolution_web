@@ -592,14 +592,7 @@ onUnmounted(() => {
               <span class="soporte-option__icon"><InterfaceIcon name="phone" /></span>
               <div>
                 <p class="soporte-option__label">Línea de Atención</p>
-                <p class="soporte-option__val">01 8000 123 456</p>
-              </div>
-            </div>
-            <div class="soporte-option">
-              <span class="soporte-option__icon"><InterfaceIcon name="mail" /></span>
-              <div>
-                <p class="soporte-option__label">Correo Electrónico</p>
-                <p class="soporte-option__val">soporte@watsolution.com</p>
+                <p class="soporte-option__val"><a href="tel:+573152161210">3152161210</a></p>
               </div>
             </div>
             <div class="soporte-option">
