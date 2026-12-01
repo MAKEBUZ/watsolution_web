@@ -44,6 +44,7 @@ let config = defineConfig({
     host: '127.0.0.1',
     port: 9000,
     proxy: {
+      '/api/telemetry/socket.io': { target: 'http://localhost:8080', changeOrigin: true, ws: true },
       '/api/notifications/stream': {
         target: 'http://localhost:8080',
         changeOrigin: true,

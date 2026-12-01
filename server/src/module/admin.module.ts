@@ -1,3 +1,5 @@
+import { AuthModule } from './auth.module';
+import { TelemetryDemoGateway } from '../web/rest/telemetry-demo.gateway';
 import { RoutesController } from '../web/rest/routes.controller';
 import { RoutesService } from '../service/routes.service';
 import { Testimonial } from '../domain/testimonial.entity';
@@ -20,7 +22,7 @@ import { TankLevelGateway } from '../web/rest/tank-level.gateway';
 import { NotificationModule } from './notification.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, Invoice, Meter, Person, ActivityLog, Testimonial]), NotificationModule],
+  imports: [AuthModule, TypeOrmModule.forFeature([User, Invoice, Meter, Person, ActivityLog, Testimonial]), NotificationModule],
   controllers: [RoutesController, AdminController, TestimonialController, PublicTestimonialController],
   providers: [
     RoutesService,
@@ -31,6 +33,7 @@ import { NotificationModule } from './notification.module';
     BucketService,
     InvoicePdfService,
     TankLevelGateway,
+    TelemetryDemoGateway,
   ],
 })
 export class AdminModule {}

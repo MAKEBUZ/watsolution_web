@@ -1,3 +1,4 @@
+vi.mock('@/shared/telemetry-demo.vue', () => ({ default: { name: 'TelemetryDemo', template: '<section>Simulación</section>' } }));
 import { mount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import axios from 'axios';

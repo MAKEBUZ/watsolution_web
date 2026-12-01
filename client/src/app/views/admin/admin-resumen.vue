@@ -4,6 +4,7 @@ import { Chart, registerables } from 'chart.js';
 import { useRouter, useRoute } from 'vue-router';
 import { useAccountStore } from '@/shared/config/store/account-store';
 import axios from 'axios';
+import TelemetryDemo from '@/shared/telemetry-demo.vue';
 
 Chart.register(...registerables);
 
@@ -381,12 +382,7 @@ async function downloadReport() {
 
             <!-- Right column: system status + tank -->
             <div class="side-column">
-              <section class="info-card" aria-label="Estado de telemetría" data-cy="telemetry-unavailable">
-                <h3>Estado del Sistema</h3>
-                <p role="status">Sin datos verificados</p>
-                <p>Presión de red, calidad del agua y nivel del tanque: fuente de sensores no integrada.</p>
-                <p>Última medición: no disponible. Calidad del dato: no verificada.</p>
-              </section>
+              <TelemetryDemo />
             </div>
           </div>
         </div>

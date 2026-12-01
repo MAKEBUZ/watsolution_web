@@ -1,3 +1,4 @@
+vi.mock('@/shared/telemetry-demo.vue', () => ({ default: { name: 'TelemetryDemo', template: '<section>Simulación</section>' } }));
 import { shallowMount, flushPromises } from '@vue/test-utils';
 import axios from 'axios';
 import Activity from './admin-actividad.vue';
@@ -56,7 +57,7 @@ describe('Operational data provenance', () => {
     vi.spyOn(axios, 'get').mockRejectedValue(new Error('offline'));
     const wrapper = shallowMount(Summary, options);
     await flushPromises();
-    expect(wrapper.find('[data-cy="telemetry-unavailable"]').text()).toContain('Sin datos verificados');
+    expect(wrapper.findComponent({ name: 'TelemetryDemo' }).exists()).toBe(true);
     for (const invented of ['85%', '99%', '75.0%', 'En vivo']) expect(wrapper.text()).not.toContain(invented);
     wrapper.unmount();
   });
