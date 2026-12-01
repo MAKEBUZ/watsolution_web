@@ -388,6 +388,8 @@ const categoryColor = (cat?: string | null) => {
 }
 
 .cn-card__img {
+  display: block;
+  background: #f1f5f9;
   height: 180px;
   position: relative;
 }
@@ -395,7 +397,7 @@ const categoryColor = (cat?: string | null) => {
 .cn-card__img img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .cn-card__placeholder {
