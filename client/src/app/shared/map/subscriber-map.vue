@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import PastoMap from './pasto-map.vue';
+import MapProvider from './map-provider.vue';
 import { coordinates, confirmedLocation, paymentState, type SubscriberLocation } from './subscriber-map.model';
 const props = defineProps<{ revision?: number }>();
 const people = ref<SubscriberLocation[]>([]);
@@ -58,7 +59,7 @@ onUnmounted(() => { disposed = true; clearInterval(timer); window.removeEventLis
     </div>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <p v-if="people.some(p => p.demo)">Los usuarios de prueba tienen ubicaciones de demostración; no representan viviendas verificadas.</p>
-    <PastoMap :people="visible" />
+    <MapProvider :people="visible"><PastoMap :people="visible" /></MapProvider>
     <p class="summary" aria-live="polite">{{ visible.length }} de {{ people.length }} suscriptores en el mapa. {{ missing }} sin coordenadas. {{ approximate }} con ubicación aproximada pendiente de confirmar.<span v-if="updated"> Actualizado a las {{ updated }}. Se revisa cada 30 segundos.</span></p>
     <p v-if="!loading && !error && !people.length">Todavía no hay suscriptores registrados.</p>
   </section>

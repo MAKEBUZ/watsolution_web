@@ -1,3 +1,4 @@
+vi.mock('@/shared/map/map-provider.vue', () => ({ default: { template: '<div><slot /></div>' } }));
 import { mount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import axios from 'axios';

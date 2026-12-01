@@ -4,6 +4,7 @@ import axios from 'axios';
 import { MapPin, Route, Search, X, ChevronUp, ChevronDown } from 'lucide-vue-next';
 import AdminShell from '@/core/layout/admin-shell.vue';
 import RouteMap from '@/components/mapcn/route-map.vue';
+import MapProvider from '@/shared/map/map-provider.vue';
 import Pagination from '@/shared/pagination.vue';
 import { coordinates, confirmedLocation, locationDescription, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
 const mapPeople = ref<SubscriberLocation[]>([]);
@@ -161,7 +162,7 @@ onUnmounted(() => {
           <Pagination :page="page" :total="total" :size="size" :busy="busy" @change="changePage" />
         </section>
         <section class="map-section">
-          <RouteMap :stops="markers" :line="plan?.geometry.coordinates ?? []" @error="error = $event" />
+          <MapProvider :people="mapPeople" :line="plan?.geometry.coordinates ?? []"><RouteMap :stops="markers" :line="plan?.geometry.coordinates ?? []" @error="error = $event" /></MapProvider>
           <p aria-live="polite">{{ markers.length }} de {{ mapPeople.length }} suscriptores en el mapa. La lista se muestra por páginas.</p>
           <p class="attribution">Mapa: mapcn / MapLibre · © OpenStreetMap · © CARTO. Direcciones: Nominatim. Recorridos: OSRM.</p>
           <div class="route-card">

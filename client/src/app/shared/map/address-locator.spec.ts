@@ -1,3 +1,4 @@
+vi.mock('./map-provider.vue', () => ({ default: { template: '<div><slot /></div>' } }));
 import { mount, flushPromises } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { describe, it, expect, vi, afterEach } from 'vitest';

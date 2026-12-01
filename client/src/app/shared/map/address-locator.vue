@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import type { IAddress, LocationAccuracy } from '@/shared/model/address.model';
 import PastoMap from './pasto-map.vue';
+import MapProvider from './map-provider.vue';
 import AddressFields from './address-fields.vue';
 import { confirmedLocation, locationDescription } from './subscriber-map.model';
 const props = defineProps<{ address: IAddress }>();
@@ -66,7 +67,7 @@ onMounted(() => { if (!hasLocation.value && props.address.city && (props.address
       <span v-if="resultLabel">{{ resultLabel }}</span>
       <span v-if="['neighborhood', 'street', 'city'].includes(address.locationAccuracy ?? '')">Esta referencia no confirma la vivienda. Selecciona su ubicación exacta.</span>
     </div>
-    <PastoMap editable :latitude="address.latitude" :longitude="address.longitude" :location-accuracy="address.locationAccuracy" @select="manualSelect" />
+    <MapProvider editable :latitude="address.latitude" :longitude="address.longitude" :location-accuracy="address.locationAccuracy" @select="manualSelect"><PastoMap editable :latitude="address.latitude" :longitude="address.longitude" :location-accuracy="address.locationAccuracy" @select="manualSelect" /></MapProvider>
     <small>Búsqueda: Photon · datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small>
   </section>
 </template>

@@ -54,6 +54,11 @@ export class AdminController {
     @InjectRepository(Person) private personRepository: Repository<Person>,
   ) {}
 
+  @Get('/maps-config')
+  @Roles(RoleType.ADMIN)
+  @Header('Cache-Control', 'no-store')
+  mapsConfig() { return { googleMapsKey: process.env.GOOGLE_MAPS_BROWSER_KEY || '' }; }
+
   @Get('/subscriber-map')
   @Roles(RoleType.ADMIN)
   @ApiOperation({ summary: 'Subscriber locations and aggregate invoice payment status' })
