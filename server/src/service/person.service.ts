@@ -5,7 +5,6 @@ import { Person } from '../domain/person.entity';
 import { PersonDTO } from '../service/dto/person.dto';
 import { PersonMapper } from '../service/mapper/person.mapper';
 import { matchingId, pickFields } from '../security/entity-input';
-import { randomBytes } from 'crypto';
 import { Address } from '../domain/address.entity';
 import { User } from '../domain/user.entity';
 import { CreatePersonWithAccountDTO } from './dto/create-person-with-account.dto';
@@ -24,9 +23,13 @@ export class PersonService {
   constructor(@InjectRepository(Person) private personRepository: Repository<Person>, private readonly addresses: AddressService) {}
 
   async createWithAccount(dto: CreatePersonWithAccountDTO, creator: string): Promise<PersonDTO> {
-    dto = await this.addresses.prepareLocation(dto);
+    const documentNumber = dto.documentNumber.trim();
+    if (!documentNumber || Buffer.byteLength(documentNumber, 'utf8') > 72) {
+      throw new HttpException('Invalid document number', HttpStatus.BAD_REQUEST);
+    }
+    dto = await this.addresses.prepareLocation({ ...dto, documentNumber });
     const login = dto.email.trim().toLowerCase();
-    const password = await encodePassword(randomBytes(48).toString('base64url'));
+    const password = await encodePassword(documentNumber);
     try {
       return await this.personRepository.manager.transaction('SERIALIZABLE', async manager => {
         const users = manager.getRepository(User);
@@ -43,7 +46,7 @@ export class PersonService {
           email: login,
           password,
           firstName: dto.fullName,
-          activated: false,
+          activated: true,
           authorities: [{ name: 'ROLE_USER' }],
           ...audit,
         });
