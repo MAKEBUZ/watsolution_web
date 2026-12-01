@@ -38,3 +38,7 @@ Comenzar por [resumen ejecutivo](01_resumen_ejecutivo.md) y [plan de remediació
 - [Verificación final de integridad](evidencias/verificacion-final.json)
 
 Los scripts auxiliares y todos sus resultados viven en evidencias/. No ejecutar el runner de dependencias sin autorización para enviar metadata a npm; el permiso fue rechazado automáticamente.
+
+## Laboratorio de ciberseguridad en EC2
+
+- [Implementación, comprobaciones y pendientes del laboratorio](30_laboratorio_ciberseguridad_ec2.md) — 10 de noviembre de 2026.

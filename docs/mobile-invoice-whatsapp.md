@@ -24,8 +24,9 @@ nuevas facturas.
 - `WHATSAPP_TEMPLATE_CREATED`: plantilla Utility aprobada en el idioma de
   `WHATSAPP_TEMPLATE_LANGUAGE`. El transporte existente usa plantillas sin
   parámetros dinámicos.
-- Suscriptor vinculado a un número verificado, vínculo vigente y notificaciones
-  aceptadas antes de crear la factura. El número pertenece al suscriptor, no al
+- Suscriptor con un número vinculado mediante el registro administrativo o la
+  verificación de WhatsApp, vínculo vigente y avisos habilitados antes de crear
+  la factura. El número pertenece al suscriptor, no al
   operador que registra la lectura.
 - Migración de WhatsApp y permisos del usuario de base de datos ya aplicados.
 
