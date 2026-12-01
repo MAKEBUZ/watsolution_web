@@ -101,7 +101,7 @@ const onKeydown = (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div v-if="!hidden" class="cb-root">
+  <div v-if="!hidden" class="cb-root" :class="{ 'cb-root--admin': route.path.startsWith('/admin') }">
     <!-- Panel -->
     <div v-if="open" class="cb-panel" role="dialog" aria-label="Asistente virtual WatSolution" @keydown.esc="open = false">
       <div class="cb-header">
@@ -472,5 +472,11 @@ const onKeydown = (e: KeyboardEvent) => {
 .cb-send:disabled {
   background: #cbd5e1;
   cursor: not-allowed;
+}
+
+@media (max-width: 1024px) {
+  .cb-root.cb-root--admin { top: 8px; right: 12px !important; bottom: auto !important; }
+  .cb-root--admin .cb-trigger { width: 44px; height: 44px; }
+  .cb-root--admin .cb-panel { position: fixed; top: 72px; right: 12px; max-height: calc(100dvh - 88px) !important; }
 }
 </style>

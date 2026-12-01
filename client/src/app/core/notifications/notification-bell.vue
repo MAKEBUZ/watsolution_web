@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterfaceIcon from '@/shared/interface-icon.vue';
 import { ref, computed } from 'vue';
 import { useNotifications } from '@/composables/useNotifications';
 
@@ -16,10 +17,10 @@ function formatDate(dateStr: string) {
 }
 
 const typeIcon: Record<string, string> = {
-  'invoice.created': '📄',
-  'invoice.due_soon': '⏰',
-  'invoice.overdue': '⚠️',
-  'invoice.paid': '✅',
+  'invoice.created': 'file-text',
+  'invoice.due_soon': 'clock',
+  'invoice.overdue': 'alert-triangle',
+  'invoice.paid': 'circle-check',
 };
 </script>
 
@@ -51,7 +52,7 @@ const typeIcon: Record<string, string> = {
         <div class="notif-bell__list">
           <div v-if="notifications.length === 0" class="notif-bell__empty">Sin notificaciones</div>
           <div v-for="n in notifications" :key="n.id" class="notif-bell__item" :class="{ 'notif-bell__item--unread': !n.read }">
-            <span class="notif-bell__item-icon">{{ typeIcon[n.type] ?? '🔔' }}</span>
+            <span class="notif-bell__item-icon"><InterfaceIcon :name="typeIcon[n.type] ?? 'bell'" /></span>
             <div class="notif-bell__item-body">
               <p class="notif-bell__item-title">{{ n.title }}</p>
               <p class="notif-bell__item-msg">{{ n.message }}</p>

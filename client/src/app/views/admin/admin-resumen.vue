@@ -92,8 +92,7 @@ async function loadStats() {
     stats.value[0].value = data.activeUsers.toLocaleString('es-CO');
     stats.value[0].raw = data.activeUsers;
 
-    const revM = (data.monthlyRevenue / 1_000_000).toFixed(1);
-    stats.value[1].value = `$${revM}M`;
+    stats.value[1].value = Number(data.monthlyRevenue).toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
     stats.value[1].raw = data.monthlyRevenue;
 
     stats.value[2].value = `${parseFloat(data.totalConsumption).toLocaleString('es-CO')} m³`;

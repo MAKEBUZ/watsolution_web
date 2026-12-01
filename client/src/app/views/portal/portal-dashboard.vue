@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterfaceIcon from '@/shared/interface-icon.vue';
 import { nextTick, onMounted, onUnmounted, ref, computed, watch } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import { useAccountStore } from '@/shared/config/store/account-store';
@@ -56,10 +57,10 @@ const navItems = [
 const { notifications: allNotifs } = useNotifications();
 
 const notifIconMap: Record<string, string> = {
-  'invoice.created': '📄',
-  'invoice.due_soon': '⏰',
-  'invoice.overdue': '⚠️',
-  'invoice.paid': '✅',
+  'invoice.created': 'file-text',
+  'invoice.due_soon': 'clock',
+  'invoice.overdue': 'alert-triangle',
+  'invoice.paid': 'circle-check',
 };
 const notifLabelMap: Record<string, string> = {
   'invoice.created': 'Nueva factura',
@@ -68,7 +69,7 @@ const notifLabelMap: Record<string, string> = {
   'invoice.paid': 'Pagada',
 };
 function notifIcon(type: string) {
-  return notifIconMap[type] ?? '🔔';
+  return notifIconMap[type] ?? 'bell';
 }
 function notifLabel(type: string) {
   return notifLabelMap[type] ?? type;
@@ -98,7 +99,7 @@ const consumoValue = ref('–');
 
 // Card 3 — Estado servicio
 const serviceLabel = ref('–');
-const serviceIcon = ref('✅');
+const serviceIcon = ref('circle-check');
 const serviceIconBg = ref('#d1fae5');
 const serviceDetail = ref('');
 
@@ -109,10 +110,10 @@ const chartValues = ref<number[]>([]);
 const recentInvoices = ref<RecentInvoice[]>([]);
 
 const quickActions = [
-  { label: 'Reportar Fuga', desc: 'Notifica una fuga en tu sector', icon: '💧' },
-  { label: 'Reclamaciones', desc: 'Haz una reclamación formal', icon: '📋' },
-  { label: 'Certificados', desc: 'Descarga certificados oficiales', icon: '📄' },
-  { label: 'Actualizar Datos', desc: 'Modifica tu información', icon: '👤' },
+  { label: 'Reportar Fuga', desc: 'Notifica una fuga en tu sector', icon: 'droplet' },
+  { label: 'Reclamaciones', desc: 'Haz una reclamación formal', icon: 'clipboard' },
+  { label: 'Certificados', desc: 'Descarga certificados oficiales', icon: 'file-text' },
+  { label: 'Actualizar Datos', desc: 'Modifica tu información', icon: 'user' },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -166,17 +167,17 @@ async function loadDashboard() {
     // Card 3 — service status
     if (data.serviceStatus === 'MOROSO') {
       serviceLabel.value = 'En mora';
-      serviceIcon.value = '⚠️';
+      serviceIcon.value = 'alert-triangle';
       serviceIconBg.value = '#fef3c7';
       serviceDetail.value = 'Tiene facturas vencidas';
     } else if (data.serviceStatus === 'SUSPENDIDO') {
       serviceLabel.value = 'Suspendido';
-      serviceIcon.value = '🚫';
+      serviceIcon.value = 'ban';
       serviceIconBg.value = '#fee2e2';
       serviceDetail.value = 'Contacte al administrador';
     } else {
       serviceLabel.value = 'Activo';
-      serviceIcon.value = '✅';
+      serviceIcon.value = 'circle-check';
       serviceIconBg.value = '#d1fae5';
       serviceDetail.value = 'Sin novedades';
     }
@@ -266,7 +267,7 @@ onUnmounted(() => {
     <aside class="portal-sidebar">
       <div class="sidebar-brand">
         <span class="sidebar-brand__text">Wat<span>Solution</span></span>
-        <button class="sidebar-brand__close" @click="router.push('/')" title="Ir al inicio">✕</button>
+        <button class="sidebar-brand__close" @click="router.push('/')" title="Ir al inicio"><InterfaceIcon name="x" /></button>
       </div>
 
       <nav class="sidebar-nav" aria-label="Secciones de mi portal">
@@ -417,7 +418,7 @@ onUnmounted(() => {
       <div v-if="activeSection === 'resumen' && (!isAdmin || selectedSubscriber)" class="portal-content">
         <!-- Error banner -->
         <div v-if="errorMsg" class="error-banner" role="alert">
-          ⚠️ {{ errorMsg }}
+          <InterfaceIcon name="alert-triangle" /> {{ errorMsg }}
           <button type="button" class="link-btn" :disabled="loading" @click="loadDashboard">Reintentar</button>
         </div>
 
@@ -438,7 +439,7 @@ onUnmounted(() => {
         <div class="stat-cards stat-cards--3">
           <!-- Card 1: Factura Actual (latest invoice + status) -->
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: #e0f2fe">🧾</div>
+            <div class="stat-card__icon" style="background: #e0f2fe"><InterfaceIcon name="receipt" /></div>
             <div class="stat-card__info">
               <p class="stat-card__label">Factura Actual</p>
               <p class="stat-card__value" :class="{ 'stat-card__value--loading': loading }">
@@ -454,7 +455,7 @@ onUnmounted(() => {
 
           <!-- Card 2: Consumo (latest meter reading) -->
           <div class="stat-card">
-            <div class="stat-card__icon" style="background: #d1fae5">💧</div>
+            <div class="stat-card__icon" style="background: #d1fae5"><InterfaceIcon name="droplet" /></div>
             <div class="stat-card__info">
               <p class="stat-card__label">Último Consumo</p>
               <p class="stat-card__value" :class="{ 'stat-card__value--loading': loading }">
@@ -466,7 +467,7 @@ onUnmounted(() => {
 
           <!-- Card 3: Estado Servicio -->
           <div class="stat-card">
-            <div class="stat-card__icon" :style="{ background: serviceIconBg }">{{ serviceIcon }}</div>
+            <div class="stat-card__icon" :style="{ background: serviceIconBg }"><InterfaceIcon :name="serviceIcon" /></div>
             <div class="stat-card__info">
               <p class="stat-card__label">Estado Servicio</p>
               <p class="stat-card__value" :class="{ 'stat-card__value--loading': loading }">
@@ -542,7 +543,7 @@ onUnmounted(() => {
             <div class="quick-list">
               <button v-for="action in quickActions" :key="action.label" class="quick-item">
                 <div class="quick-item__left">
-                  <span class="quick-item__icon">{{ action.icon }}</span>
+                  <span class="quick-item__icon"><InterfaceIcon :name="action.icon" /></span>
                   <div>
                     <p class="quick-item__label">{{ action.label }}</p>
                     <p class="quick-item__desc">{{ action.desc }}</p>
@@ -585,7 +586,7 @@ onUnmounted(() => {
               class="notif-history__item"
               :class="{ 'notif-history__item--unread': !n.read }"
             >
-              <span class="notif-history__icon">{{ notifIcon(n.type) }}</span>
+              <span class="notif-history__icon"><InterfaceIcon :name="notifIcon(n.type)" /></span>
               <div class="notif-history__body">
                 <div class="notif-history__row">
                   <span class="notif-history__item-title">{{ n.title }}</span>
@@ -616,7 +617,7 @@ onUnmounted(() => {
           <div class="quick-list">
             <button v-for="action in quickActions" :key="action.label" class="quick-item">
               <div class="quick-item__left">
-                <span class="quick-item__icon">{{ action.icon }}</span>
+                <span class="quick-item__icon"><InterfaceIcon :name="action.icon" /></span>
                 <div>
                   <p class="quick-item__label">{{ action.label }}</p>
                   <p class="quick-item__desc">{{ action.desc }}</p>
@@ -633,27 +634,27 @@ onUnmounted(() => {
       <!-- Soporte section -->
       <div v-else-if="activeSection === 'soporte'" class="portal-content">
         <div class="portal-card full-width soporte-card">
-          <div class="soporte-icon">💬</div>
+          <div class="soporte-icon"><InterfaceIcon name="message" /></div>
           <h3>Centro de Soporte</h3>
           <a href="/whatsapp/">Vincular WhatsApp y gestionar avisos de facturas</a>
           <p>¿Tienes algún problema con tu servicio? Contáctanos y te ayudaremos lo antes posible.</p>
           <div class="soporte-options">
             <div class="soporte-option">
-              <span class="soporte-option__icon">📞</span>
+              <span class="soporte-option__icon"><InterfaceIcon name="phone" /></span>
               <div>
                 <p class="soporte-option__label">Línea de Atención</p>
                 <p class="soporte-option__val">01 8000 123 456</p>
               </div>
             </div>
             <div class="soporte-option">
-              <span class="soporte-option__icon">📧</span>
+              <span class="soporte-option__icon"><InterfaceIcon name="mail" /></span>
               <div>
                 <p class="soporte-option__label">Correo Electrónico</p>
                 <p class="soporte-option__val">soporte@watsolution.com</p>
               </div>
             </div>
             <div class="soporte-option">
-              <span class="soporte-option__icon">🕘</span>
+              <span class="soporte-option__icon"><InterfaceIcon name="clock" /></span>
               <div>
                 <p class="soporte-option__label">Horario de Atención</p>
                 <p class="soporte-option__val">Lun – Vie: 8:00 am – 6:00 pm</p>

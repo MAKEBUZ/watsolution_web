@@ -86,6 +86,13 @@ nav [aria-current='page'] {
 @media (max-width: 1024px) {
   .admin-mobile-nav {
     display: block;
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    max-height: 100dvh;
+    overflow-y: auto;
   }
 }
+
+@media (max-width: 1024px) { .admin-mobile-nav summary { padding-right: 72px; min-height: 64px; box-sizing: border-box; } }
 </style>

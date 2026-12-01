@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterfaceIcon from '@/shared/interface-icon.vue';
 import { ref, onMounted, computed } from 'vue';
 import axios from 'axios';
 import { openDocumentUrl } from '@/shared/security/safe-navigation';
@@ -121,7 +122,7 @@ const downloadInvoice = async (inv: IInvoice) => {
 
     <!-- Error: no person linked -->
     <div v-else-if="error" class="mf-error-state" role="alert">
-      <div class="mf-error-state__icon">⚠️</div>
+      <div class="mf-error-state__icon"><InterfaceIcon name="alert-triangle" /></div>
       <h3>No pudimos mostrar tus facturas</h3>
       <p>{{ error }}</p>
     </div>
@@ -201,7 +202,7 @@ const downloadInvoice = async (inv: IInvoice) => {
 
       <!-- Empty state -->
       <div v-if="filtered.length === 0" class="mf-empty">
-        <div class="mf-empty__icon">📂</div>
+        <div class="mf-empty__icon"><InterfaceIcon name="folder" /></div>
         <p class="mf-empty__title">No hay facturas</p>
         <p class="mf-empty__sub">
           {{ filterStatus ? 'No tienes facturas con este estado.' : 'Aún no tienes facturas registradas.' }}

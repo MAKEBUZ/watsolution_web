@@ -506,26 +506,26 @@ const downloadQr = () => {
                   <td colspan="7" class="empty-row">No se encontraron usuarios.</td>
                 </tr>
                 <tr v-for="person in filteredPersons" :key="person.id">
-                  <td>#{{ person.id }}</td>
-                  <td>
+                  <td data-label="ID">#{{ person.id }}</td>
+                  <td data-label="Usuario">
                     <div class="user-info">
                       <span class="user-name">{{ person.fullName }}</span>
                       <span class="user-email">{{ person.email }}</span>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Documento">
                     <span class="doc-badge">{{ person.documentNumber || '-' }}</span>
                   </td>
-                  <td>
+                  <td data-label="Dirección">
                     <span class="address-text">{{ formatAddress(person) }}</span>
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <span :class="['status-pill', getStatusClass(person.status)]">
                       {{ getStatusLabel(person.status) }}
                     </span>
                   </td>
-                  <td>{{ formatDate(person.createdAt) }}</td>
-                  <td class="actions-cell">
+                  <td data-label="Registro">{{ formatDate(person.createdAt) }}</td>
+                  <td class="actions-cell" data-label="Acciones">
                     <button type="button" class="btn-icon" title="Ubicación" :aria-label="`Ubicación de ${person.fullName}`" @click="locationPerson = person">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                     </button>
@@ -1939,5 +1939,30 @@ $shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
   .drawer {
     transform: translateX(100%);
   }
+}
+
+.user-table { table-layout: fixed; }
+.user-table th, .user-table td { padding: 12px; overflow-wrap: anywhere; }
+.user-table th:nth-child(1) { width: 6%; }
+.user-table th:nth-child(2) { width: 20%; }
+.user-table th:nth-child(3) { width: 15%; }
+.user-table th:nth-child(4) { width: 19%; }
+.user-table th:nth-child(5) { width: 12%; }
+.user-table th:nth-child(6) { width: 12%; }
+.user-table th:nth-child(7) { width: 16%; }
+.user-table .actions-cell { white-space: normal; flex-wrap: wrap; gap: 4px; }
+.user-table .actions-cell .btn-icon { margin: 2px; }
+.user-table .address-text { max-width: 100%; }
+.user-table .doc-badge { white-space: normal; }
+@media (max-width: 700px) {
+  .user-table, .user-table tbody { display: block; width: 100%; }
+  .user-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .user-table tbody tr { display: block; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+  .user-table td[data-label] { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border: 0; align-items: start; }
+  .user-table td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #64748b; }
+  .user-table td.actions-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .user-table td.actions-cell::before { width: 80px; margin-right: 6px; }
+  .user-table .address-text { white-space: normal; }
+  .user-table .status-pill { justify-self: start; }
 }
 </style>

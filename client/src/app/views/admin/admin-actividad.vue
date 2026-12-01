@@ -4,6 +4,7 @@ import {
   RefreshCw,
   Activity,
   CreditCard,
+  FileText,
   Droplets,
   Newspaper,
   ClipboardList,
@@ -39,7 +40,9 @@ const kinds: Record<string, { label: string; icon: any; tone: string }> = {
   NUEVA_NOTICIA: { label: 'Noticia publicada', icon: Newspaper, tone: 'amber' },
   NUEVO_REPORTE: { label: 'Nuevo reporte', icon: ClipboardList, tone: 'purple' },
 };
-const kind = (action: string) => kinds[action] || { label: 'Actividad del sistema', icon: Activity, tone: 'neutral' };
+const kind = (log: ActivityRecord) => log.action === 'PAGO_FACTURA' && /^nueva factura generada\.?$/i.test(log.description.trim())
+  ? { label: 'Factura generada', icon: FileText, tone: 'blue' }
+  : kinds[log.action] || { label: 'Actividad del sistema', icon: Activity, tone: 'neutral' };
 async function loadActivity(target = page.value) {
   const current = ++generation;
   loading.value = true;
@@ -142,9 +145,9 @@ onUnmounted(() => {
         </div>
         <ol v-else class="logs-container">
           <li v-for="log in logs" :key="log.id" class="log-entry">
-            <div :class="['log-icon', kind(log.action).tone]"><component :is="kind(log.action).icon" :size="21" aria-hidden="true" /></div>
+            <div :class="['log-icon', kind(log).tone]"><component :is="kind(log).icon" :size="21" aria-hidden="true" /></div>
             <div class="log-body">
-              <span :class="['event-label', kind(log.action).tone]">{{ kind(log.action).label }}</span>
+              <span :class="['event-label', kind(log).tone]">{{ kind(log).label }}</span>
               <h3>{{ log.description }}</h3>
               <p class="log-meta">
                 <span v-if="log.personName"><UserRound :size="13" aria-hidden="true" />{{ log.personName }}</span

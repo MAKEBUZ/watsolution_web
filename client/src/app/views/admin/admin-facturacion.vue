@@ -1064,4 +1064,16 @@ $shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
     margin-top: $spacing-lg;
   }
 }
+
+.billing-grid, .billing-card, .form-grid, .form-group, .input-with-search { min-width: 0; }
+.form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-group input { min-width: 0; width: 100%; box-sizing: border-box; }
+.input-with-search input { flex: 1; width: 0; min-width: 0; }
+.btn-search { flex-shrink: 0; }
+@media (max-width: 600px) {
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .billing-card { padding: 20px; }
+  .preview-row, .preview-total { gap: 12px; }
+  .preview-row > :last-child, .preview-total > :last-child { flex-shrink: 0; }
+}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterfaceIcon from '@/shared/interface-icon.vue';
 import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import axios from 'axios';
@@ -224,7 +225,7 @@ const setYear = (y: number) => {
 
     <!-- Error -->
     <div v-else-if="error" class="mc-error">
-      <div class="mc-error__icon">⚠️</div>
+      <div class="mc-error__icon"><InterfaceIcon name="alert-triangle" /></div>
       <h3>Sin datos disponibles</h3>
       <p>{{ error }}</p>
     </div>
@@ -264,7 +265,7 @@ const setYear = (y: number) => {
       <!-- ── Stat cards ───────────────────────────────── -->
       <div class="mc-stat-cards">
         <div class="mc-stat-card mc-stat-card--last">
-          <div class="mc-stat-card__icon">💧</div>
+          <div class="mc-stat-card__icon"><InterfaceIcon name="droplet" /></div>
           <div>
             <p class="mc-stat-card__label">Último período</p>
             <p class="mc-stat-card__val">{{ stats.last.toFixed(1) }} <small>m³</small></p>
@@ -272,7 +273,7 @@ const setYear = (y: number) => {
         </div>
 
         <div class="mc-stat-card mc-stat-card--avg">
-          <div class="mc-stat-card__icon">📊</div>
+          <div class="mc-stat-card__icon"><InterfaceIcon name="chart" /></div>
           <div>
             <p class="mc-stat-card__label">Promedio</p>
             <p class="mc-stat-card__val">{{ stats.avg.toFixed(1) }} <small>m³</small></p>
@@ -280,7 +281,7 @@ const setYear = (y: number) => {
         </div>
 
         <div class="mc-stat-card mc-stat-card--max">
-          <div class="mc-stat-card__icon">🔺</div>
+          <div class="mc-stat-card__icon"><InterfaceIcon name="triangle-up" /></div>
           <div>
             <p class="mc-stat-card__label">Máximo</p>
             <p class="mc-stat-card__val">{{ stats.max.toFixed(1) }} <small>m³</small></p>
@@ -288,7 +289,7 @@ const setYear = (y: number) => {
         </div>
 
         <div class="mc-stat-card mc-stat-card--min">
-          <div class="mc-stat-card__icon">🔻</div>
+          <div class="mc-stat-card__icon"><InterfaceIcon name="triangle-down" /></div>
           <div>
             <p class="mc-stat-card__label">Mínimo</p>
             <p class="mc-stat-card__val">{{ stats.min.toFixed(1) }} <small>m³</small></p>
@@ -345,7 +346,7 @@ const setYear = (y: number) => {
         </div>
 
         <div v-if="filteredInvoices.length === 0" class="mc-chart-empty">
-          <p>📉 Sin datos para el período seleccionado.</p>
+          <p><InterfaceIcon name="trending-down" /> Sin datos para el período seleccionado.</p>
         </div>
         <div v-else class="mc-chart-wrap">
           <canvas ref="chartRef"></canvas>
@@ -360,7 +361,7 @@ const setYear = (y: number) => {
         </div>
 
         <div v-if="readings.length === 0" class="mc-readings-empty">
-          <p>🔌 No hay lecturas registradas para tu medidor.</p>
+          <p><InterfaceIcon name="plug" /> No hay lecturas registradas para tu medidor.</p>
         </div>
 
         <div v-else class="mc-readings-wrap">

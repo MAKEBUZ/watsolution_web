@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InterfaceIcon from '@/shared/interface-icon.vue';
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -111,42 +112,42 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
           <p class="pp-text">En cumplimiento de la <strong>Ley 1581 de 2012</strong> y el <strong>Decreto 1377 de 2013</strong> (Régimen de Protección de Datos Personales de Colombia), la entidad que se describe a continuación actúa como Responsable del tratamiento de los datos personales recopilados a través de la plataforma WatSolution.</p>
           <div class="pp-info-grid">
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">🏛️</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="landmark" /></div>
               <div>
                 <div class="pp-info-card__label">Razón Social</div>
                 <div class="pp-info-card__val">Asociación Junta Administradora Acueducto Juanoy</div>
               </div>
             </div>
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">🔢</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="hash" /></div>
               <div>
                 <div class="pp-info-card__label">NIT</div>
                 <div class="pp-info-card__val">900.009.297-6</div>
               </div>
             </div>
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">📍</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="map-pin" /></div>
               <div>
                 <div class="pp-info-card__label">Domicilio</div>
                 <div class="pp-info-card__val">San Juan de Pasto, Nariño, Colombia</div>
               </div>
             </div>
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">📧</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="mail" /></div>
               <div>
                 <div class="pp-info-card__label">Correo Habeas Data</div>
                 <div class="pp-info-card__val">habeasdata@acueductojuanoy.com</div>
               </div>
             </div>
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">📱</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="smartphone" /></div>
               <div>
                 <div class="pp-info-card__label">Contacto</div>
                 <div class="pp-info-card__val">3154536292 / 3127731946</div>
               </div>
             </div>
             <div class="pp-info-card">
-              <div class="pp-info-card__icon">🌐</div>
+              <div class="pp-info-card__icon"><InterfaceIcon name="globe" /></div>
               <div>
                 <div class="pp-info-card__label">Plataforma</div>
                 <div class="pp-info-card__val">WatSolution — watsolution.online</div>
@@ -209,7 +210,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
           <p class="pp-text">WatSolution aplica el principio de <strong>minimización de datos</strong>: los datos personales recolectados serán utilizados exclusivamente para las siguientes finalidades:</p>
           <div class="pp-purpose-grid">
             <div v-for="p in purposes" :key="p.icon" class="pp-purpose">
-              <div class="pp-purpose__icon">{{ p.icon }}</div>
+              <div class="pp-purpose__icon"><InterfaceIcon :name="p.icon" /></div>
               <div class="pp-purpose__title">{{ p.title }}</div>
               <div class="pp-purpose__desc">{{ p.desc }}</div>
             </div>
@@ -225,7 +226,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
           <div class="pp-data-cols">
             <div class="pp-data-group">
               <div class="pp-data-group__title">
-                <span>👤</span> Suscriptores (usuarios del acueducto)
+                <span><InterfaceIcon name="user" /></span> Suscriptores (usuarios del acueducto)
               </div>
               <ul class="pp-list pp-list--compact">
                 <li>Nombre completo</li>
@@ -241,7 +242,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
             </div>
             <div class="pp-data-group">
               <div class="pp-data-group__title">
-                <span>🏢</span> Funcionarios y administradores
+                <span><InterfaceIcon name="building" /></span> Funcionarios y administradores
               </div>
               <ul class="pp-list pp-list--compact">
                 <li>Nombre completo y número de documento</li>
@@ -250,7 +251,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
                 <li>Registro de actividad en la plataforma (log de auditoría)</li>
               </ul>
               <div class="pp-data-group__title" style="margin-top:16px">
-                <span>🤖</span> Datos generados automáticamente
+                <span><InterfaceIcon name="bot" /></span> Datos generados automáticamente
               </div>
               <ul class="pp-list pp-list--compact">
                 <li>Fecha y hora de inicio de sesión</li>
@@ -270,7 +271,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
           <p class="pp-text">De conformidad con el <strong>Artículo 8 de la Ley 1581 de 2012</strong>, los titulares de datos personales tienen los siguientes derechos:</p>
           <div class="pp-rights-grid">
             <div v-for="r in rights" :key="r.title" class="pp-right">
-              <div class="pp-right__icon">{{ r.icon }}</div>
+              <div class="pp-right__icon"><InterfaceIcon :name="r.icon" /></div>
               <div class="pp-right__title">{{ r.title }}</div>
               <div class="pp-right__desc">{{ r.desc }}</div>
             </div>
@@ -291,12 +292,12 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
             <table class="pp-table">
               <thead><tr><th>Canal</th><th>Descripción</th><th>Detalle</th></tr></thead>
               <tbody>
-                <tr><td>📧 Correo electrónico</td><td>Canal principal para solicitudes habeas data</td><td>habeasdata@acueductojuanoy.com</td></tr>
-                <tr><td>🏢 Atención presencial</td><td>Punto físico del acueducto Juanoy en Pasto, Nariño</td><td>Lunes a viernes, horario de atención del acueducto</td></tr>
-                <tr><td>📞 Teléfono</td><td>Línea de atención de la Junta</td><td>3154536292 — 3127731946</td></tr>
-                <tr><td>⏱ Consultas</td><td>Plazo máximo para responder solicitudes de acceso</td><td>10 días hábiles (prorrogables 5 días)</td></tr>
-                <tr><td>⏱ Reclamos</td><td>Plazo para resolver reclamos de rectificación</td><td>15 días hábiles (prorrogables 8 días)</td></tr>
-                <tr><td>📋 Requisitos</td><td>Información necesaria para tramitar la solicitud</td><td>Nombre completo, documento, descripción, contacto</td></tr>
+                <tr><td><InterfaceIcon name="mail" /> Correo electrónico</td><td>Canal principal para solicitudes habeas data</td><td>habeasdata@acueductojuanoy.com</td></tr>
+                <tr><td><InterfaceIcon name="building" /> Atención presencial</td><td>Punto físico del acueducto Juanoy en Pasto, Nariño</td><td>Lunes a viernes, horario de atención del acueducto</td></tr>
+                <tr><td><InterfaceIcon name="phone" /> Teléfono</td><td>Línea de atención de la Junta</td><td>3154536292 — 3127731946</td></tr>
+                <tr><td><InterfaceIcon name="clock" /> Consultas</td><td>Plazo máximo para responder solicitudes de acceso</td><td>10 días hábiles (prorrogables 5 días)</td></tr>
+                <tr><td><InterfaceIcon name="clock" /> Reclamos</td><td>Plazo para resolver reclamos de rectificación</td><td>15 días hábiles (prorrogables 8 días)</td></tr>
+                <tr><td><InterfaceIcon name="clipboard" /> Requisitos</td><td>Información necesaria para tramitar la solicitud</td><td>Nombre completo, documento, descripción, contacto</td></tr>
               </tbody>
             </table>
           </div>
@@ -329,7 +330,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
           <p class="pp-text">WatSolution implementa las siguientes medidas técnicas, humanas y administrativas para proteger los datos personales:</p>
           <div class="pp-security-grid">
             <div v-for="m in security" :key="m.title" class="pp-security">
-              <div class="pp-security__icon">{{ m.icon }}</div>
+              <div class="pp-security__icon"><InterfaceIcon :name="m.icon" /></div>
               <div class="pp-security__title">{{ m.title }}</div>
               <div class="pp-security__desc">{{ m.desc }}</div>
             </div>
@@ -490,7 +491,7 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
 
         <!-- Footer de la policy -->
         <div class="pp-footer-card">
-          <div class="pp-footer-card__logo">💧</div>
+          <div class="pp-footer-card__logo"><InterfaceIcon name="droplet" /></div>
           <p>Asociación Junta Administradora Acueducto Juanoy · NIT 900.009.297-6</p>
           <p>San Juan de Pasto, Nariño, Colombia</p>
           <p><a href="mailto:habeasdata@acueductojuanoy.com">habeasdata@acueductojuanoy.com</a> · 3154536292</p>
@@ -905,32 +906,32 @@ onUnmounted(() => window.removeEventListener('scroll', onScroll));
 <!-- data constants below script setup -->
 <script lang="ts">
 const purposes = [
-  { icon: '👤', title: 'Gestión de usuarios', desc: 'Crear, modificar y desactivar cuentas de suscriptores y funcionarios.' },
-  { icon: '📊', title: 'Medición y facturación', desc: 'Registrar lecturas de consumo mensual y generar facturas de cobro.' },
-  { icon: '💳', title: 'Cobro y pagos', desc: 'Gestionar el pago de facturas en línea y generar comprobantes digitales.' },
-  { icon: '🔔', title: 'Notificaciones', desc: 'Enviar avisos de facturación y recordatorios por WhatsApp y SMS.' },
-  { icon: '📈', title: 'Historial de consumo', desc: 'Almacenar el historial mensual y anual de consumo por suscriptor.' },
-  { icon: '💬', title: 'Atención al usuario', desc: 'Resolver consultas mediante el chatbot integrado.' },
-  { icon: '📑', title: 'Estadísticas', desc: 'Generar reportes de recaudo y consumo para la Junta.' },
-  { icon: '🤖', title: 'Predicción IA', desc: 'Detectar consumos anómalos y generar predicciones.' },
-  { icon: '🔒', title: 'Seguridad', desc: 'Registrar actividad de funcionarios para trazabilidad y auditoría.' },
+  { icon: 'user', title: 'Gestión de usuarios', desc: 'Crear, modificar y desactivar cuentas de suscriptores y funcionarios.' },
+  { icon: 'chart', title: 'Medición y facturación', desc: 'Registrar lecturas de consumo mensual y generar facturas de cobro.' },
+  { icon: 'credit-card', title: 'Cobro y pagos', desc: 'Gestionar el pago de facturas en línea y generar comprobantes digitales.' },
+  { icon: 'bell', title: 'Notificaciones', desc: 'Enviar avisos de facturación y recordatorios por WhatsApp y SMS.' },
+  { icon: 'trending-up', title: 'Historial de consumo', desc: 'Almacenar el historial mensual y anual de consumo por suscriptor.' },
+  { icon: 'message', title: 'Atención al usuario', desc: 'Resolver consultas mediante el chatbot integrado.' },
+  { icon: 'files', title: 'Estadísticas', desc: 'Generar reportes de recaudo y consumo para la Junta.' },
+  { icon: 'bot', title: 'Predicción IA', desc: 'Detectar consumos anómalos y generar predicciones.' },
+  { icon: 'lock', title: 'Seguridad', desc: 'Registrar actividad de funcionarios para trazabilidad y auditoría.' },
 ];
 const rights = [
-  { icon: '👁️', title: 'Conocer', desc: 'Acceder gratuitamente a los datos almacenados desde el Panel de Usuario.' },
-  { icon: '✏️', title: 'Actualizar', desc: 'Solicitar la corrección de datos inexactos o desactualizados.' },
-  { icon: '🔄', title: 'Rectificar', desc: 'Exigir la corrección de datos tratados de manera incorrecta.' },
-  { icon: '🚫', title: 'Revocar', desc: 'Retirar el consentimiento otorgado para el tratamiento.' },
-  { icon: '🗑️', title: 'Suprimir', desc: 'Solicitar la eliminación cuando los datos no sean necesarios.' },
-  { icon: '⚖️', title: 'Quejarse', desc: 'Acudir a la SIC si considera que sus derechos han sido vulnerados.' },
+  { icon: 'eye', title: 'Conocer', desc: 'Acceder gratuitamente a los datos almacenados desde el Panel de Usuario.' },
+  { icon: 'pencil', title: 'Actualizar', desc: 'Solicitar la corrección de datos inexactos o desactualizados.' },
+  { icon: 'refresh', title: 'Rectificar', desc: 'Exigir la corrección de datos tratados de manera incorrecta.' },
+  { icon: 'ban', title: 'Revocar', desc: 'Retirar el consentimiento otorgado para el tratamiento.' },
+  { icon: 'trash', title: 'Suprimir', desc: 'Solicitar la eliminación cuando los datos no sean necesarios.' },
+  { icon: 'scale', title: 'Quejarse', desc: 'Acudir a la SIC si considera que sus derechos han sido vulnerados.' },
 ];
 const security = [
-  { icon: '🔐', title: 'Cifrado en tránsito', desc: 'Toda comunicación viaja bajo protocolo HTTPS/TLS.' },
-  { icon: '🗄️', title: 'Cifrado en reposo', desc: 'Contraseñas almacenadas con hash bcrypt (AES-256).' },
-  { icon: '🎭', title: 'Autenticación por roles', desc: 'El sistema restringe el acceso según el rol asignado.' },
-  { icon: '🔑', title: 'Tokens JWT', desc: 'Autenticación stateless con tokens firmados y expiración.' },
-  { icon: '🚧', title: 'Bloqueo por intentos', desc: 'El sistema bloquea el acceso tras 5 intentos fallidos.' },
-  { icon: '💾', title: 'Copias de seguridad', desc: 'Backups diferenciales diarios y completos semanales.' },
-  { icon: '📋', title: 'Log de actividad', desc: 'Todas las acciones críticas quedan registradas para auditoría.' },
-  { icon: '🎓', title: 'Capacitación', desc: 'Los funcionarios reciben capacitación sobre manejo de datos.' },
+  { icon: 'lock-keyhole', title: 'Cifrado en tránsito', desc: 'Toda comunicación viaja bajo protocolo HTTPS/TLS.' },
+  { icon: 'database', title: 'Cifrado en reposo', desc: 'Contraseñas almacenadas con hash bcrypt (AES-256).' },
+  { icon: 'users', title: 'Autenticación por roles', desc: 'El sistema restringe el acceso según el rol asignado.' },
+  { icon: 'key', title: 'Tokens JWT', desc: 'Autenticación stateless con tokens firmados y expiración.' },
+  { icon: 'shield', title: 'Bloqueo por intentos', desc: 'El sistema bloquea el acceso tras 5 intentos fallidos.' },
+  { icon: 'save', title: 'Copias de seguridad', desc: 'Backups diferenciales diarios y completos semanales.' },
+  { icon: 'clipboard', title: 'Log de actividad', desc: 'Todas las acciones críticas quedan registradas para auditoría.' },
+  { icon: 'graduation-cap', title: 'Capacitación', desc: 'Los funcionarios reciben capacitación sobre manejo de datos.' },
 ];
 </script>
