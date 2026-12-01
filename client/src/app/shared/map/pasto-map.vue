@@ -7,6 +7,7 @@ import { PASTO_CENTER, coordinates, paymentState, locationDescription, type Subs
 const props = defineProps<{
   people?: SubscriberLocation[];
   editable?: boolean;
+  locationAccuracy?: string | null;
   latitude?: number | string | null;
   longitude?: number | string | null;
 }>();
@@ -16,6 +17,7 @@ const tileError = ref(false);
 let map: L.Map | undefined;
 let markers: L.LayerGroup;
 let resizeObserver: ResizeObserver;
+let fittedPeople = false;
 
 function renderMarkers() {
   if (!map) return;
@@ -24,7 +26,7 @@ function renderMarkers() {
     const position = coordinates(props.latitude, props.longitude);
     if (position) {
       L.marker(position, { icon: pin('#2563eb'), title: 'Dirección seleccionada' }).addTo(markers);
-      map.panTo(position);
+      map.setView(position, props.locationAccuracy === 'city' ? 12 : props.locationAccuracy === 'neighborhood' ? 15 : 17);
     }
     return;
   }
@@ -52,6 +54,10 @@ function renderMarkers() {
     L.marker(position, { icon: pin(state.color, state.key), title: `${person.fullName}: ${state.label}` })
       .bindPopup(popup).addTo(markers);
   }
+  if (!fittedPeople && (props.people ?? []).some(person => coordinates(person.latitude, person.longitude))) {
+    showAll();
+    fittedPeople = true;
+  }
 }
 
 function pin(color: string, state = 'selected') {
@@ -61,7 +67,10 @@ function pin(color: string, state = 'selected') {
     iconSize: [30, 40], iconAnchor: [15, 40], popupAnchor: [0, -36],
   });
 }
-function centerPasto() { map?.setView(PASTO_CENTER, 13); }
+function centerPasto() {
+  const selected = coordinates(props.latitude, props.longitude);
+  map?.setView(selected ?? PASTO_CENTER, props.editable && selected && props.locationAccuracy !== 'city' ? 17 : 13);
+}
 function showAll() {
   const positions = (props.people ?? []).map(p => coordinates(p.latitude, p.longitude)).filter((p): p is [number, number] => p !== null);
   if (positions.length) map?.fitBounds(L.latLngBounds(positions), { padding: [35, 35], maxZoom: 16 });
@@ -80,18 +89,18 @@ onMounted(() => {
   resizeObserver.observe(container.value!);
   renderMarkers();
 });
-watch(() => [props.people, props.latitude, props.longitude], renderMarkers, { deep: true });
+watch(() => [props.people, props.latitude, props.longitude, props.locationAccuracy], renderMarkers, { deep: true });
 onUnmounted(() => { resizeObserver?.disconnect(); map?.remove(); map = undefined; });
 </script>
 
 <template>
   <div class="pasto-map">
     <div class="map-tools">
-      <button type="button" @click="centerPasto">Centrar en Pasto</button>
+      <button type="button" @click="centerPasto">{{ editable ? 'Centrar ubicación' : 'Centrar en Pasto' }}</button>
       <button v-if="!editable" type="button" @click="showAll">Ver todas las ubicaciones</button>
       <span v-if="editable">Haz clic en la ubicación exacta de la vivienda.</span>
     </div>
-    <div ref="container" class="map-canvas" :class="{ compact: editable }" role="region" aria-label="Mapa de direcciones en Pasto, Colombia"></div>
+    <div ref="container" class="map-canvas" :class="{ compact: editable }" role="region" aria-label="Mapa de direcciones"></div>
     <p v-if="tileError" role="status">No se pudo cargar parte del mapa. Revisa tu conexión y vuelve a abrirlo.</p>
   </div>
 </template>

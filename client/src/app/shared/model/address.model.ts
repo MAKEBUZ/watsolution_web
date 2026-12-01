@@ -1,6 +1,10 @@
 export type LocationAccuracy = 'address' | 'street' | 'neighborhood' | 'city' | 'manual';
 
 export interface IAddress {
+  countryCode?: string;
+  country?: string;
+  stateCode?: string;
+  state?: string;
   locationAccuracy?: LocationAccuracy | null;
   id?: number;
   neighborhood?: string;
@@ -12,6 +16,10 @@ export interface IAddress {
 }
 
 export class Address implements IAddress {
+  countryCode?: string;
+  country?: string;
+  stateCode?: string;
+  state?: string;
   locationAccuracy?: LocationAccuracy | null;
 
   constructor(

@@ -6,6 +6,7 @@ import AddressLocator from './address-locator.vue';
 import type { IAddress } from '@/shared/model/address.model';
 
 vi.mock('axios', () => ({ default: { post: vi.fn() } }));
+vi.mock('./address-fields.vue', () => ({ default: { template: '<div />' } }));
 vi.mock('./pasto-map.vue', () => ({ default: { template: '<button class="pick" @click="$emit(\'select\', 1.21, -77.28)">Seleccionar vivienda</button>' } }));
 const result = { latitude: 1.20898, longitude: -77.274209, locationAccuracy: 'neighborhood', label: 'El Prado, Pasto — referencia del barrio' };
 function form() {

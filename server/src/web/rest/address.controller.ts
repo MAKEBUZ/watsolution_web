@@ -1,3 +1,4 @@
+import { LocationCatalogService } from '../../service/location-catalog.service';
 import { allowedSortFields } from '../../domain/base/allowed-sort-fields';
 import {
   Body,
@@ -32,7 +33,19 @@ import { LoggingInterceptor } from '../../client/interceptors/logging.intercepto
 export class AddressController {
   logger = new Logger('AddressController');
 
-  constructor(private readonly addressService: AddressService, private readonly geocodingService: AddressGeocodingService) {}
+  constructor(private readonly addressService: AddressService, private readonly geocodingService: AddressGeocodingService, private readonly catalog: LocationCatalogService) {}
+
+  @Get('/countries')
+  @Roles(RoleType.ADMIN)
+  countries() { return this.catalog.countries(); }
+
+  @Get('/countries/:country/states')
+  @Roles(RoleType.ADMIN)
+  states(@Param('country') country: string) { return this.catalog.states(country); }
+
+  @Get('/countries/:country/states/:state/cities')
+  @Roles(RoleType.ADMIN)
+  cities(@Param('country') country: string, @Param('state') state: string) { return this.catalog.cities(country, state); }
 
   @PostMethod('/locate')
   @Roles(RoleType.ADMIN)

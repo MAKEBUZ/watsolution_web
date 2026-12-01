@@ -1,0 +1,12 @@
+[
+  { "original": "Calle 19D #46-34 Juanoy Bajo", "street": "Calle 19D", "houseNumber": "46-34", "neighborhood": "Juanoy Bajo" },
+  { "original": "Calle 20 #46-23 Juanoy Bajo", "street": "Calle 20", "houseNumber": "46-23", "neighborhood": "Juanoy Bajo" },
+  { "original": "Carrera 45 #20-71 Juanoy Alto", "street": "Carrera 45", "houseNumber": "20-71", "neighborhood": "Juanoy Alto" },
+  { "original": "La Cabaña Daza División 1 Daza", "street": "La Cabaña Daza División 1", "neighborhood": "Daza" },
+  { "original": "Motilon", "neighborhood": "Motilon" },
+  { "original": "Carrera 45 #20-16 Juanoy Alto", "street": "Carrera 45", "houseNumber": "20-16", "neighborhood": "Juanoy Alto" },
+  { "original": "Casa 2 México Sector La Cruz", "houseNumber": "Casa 2", "neighborhood": "México Sector La Cruz" },
+  { "original": "Carrera 44B Casa 20 J1 Juanoy Alto", "street": "Carrera 44B", "houseNumber": "Casa 20 J1", "neighborhood": "Juanoy Alto" },
+  { "original": "Calle 20 #45A-85 Juanoy Alto", "street": "Calle 20", "houseNumber": "45A-85", "neighborhood": "Juanoy Alto" },
+  { "original": "Calle 20A #44-78 Juanoy Alto", "street": "Calle 20A", "houseNumber": "44-78", "neighborhood": "Juanoy Alto" }
+]

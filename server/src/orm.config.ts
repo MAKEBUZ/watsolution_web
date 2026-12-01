@@ -1,3 +1,4 @@
+import { AddressRegion1794441600000 } from './migrations/1794441600000-AddressRegion';
 import { AddressLocationAccuracy1793836800000 } from './migrations/1793836800000-AddressLocationAccuracy';
 import { AddressCoordinates1793750400000 } from './migrations/1793750400000-AddressCoordinates';
 import { AuthSession } from './domain/auth-session.entity';
@@ -114,6 +115,7 @@ function ormConfig(): TypeOrmModuleOptions {
       SecureMobile1791158400000,
       AddressCoordinates1793750400000,
       AddressLocationAccuracy1793836800000,
+      AddressRegion1794441600000,
       // jhipster-needle-add-migration-to-ormconfig-migrations - JHipster will add code here, do not remove
     ],
     autoLoadEntities: true,

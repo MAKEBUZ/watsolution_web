@@ -1,7 +1,8 @@
+import { AddressRegionDTO } from './address-region.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString, IsOptional, IsLatitude, IsLongitude, IsIn } from 'class-validator';
 
-export class CreatePersonWithAccountDTO {
+export class CreatePersonWithAccountDTO extends AddressRegionDTO {
   // ── Person ──────────────────────────────────────────────────────────────────
   @IsNotEmpty()
   @IsString()

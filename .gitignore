@@ -167,3 +167,6 @@ client/.env
 client/.env.local
 env
 env.base
+
+# Diagramas técnicos locales de WatSolution
+/diagramas-locales/

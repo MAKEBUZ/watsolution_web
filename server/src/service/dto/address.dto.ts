@@ -1,12 +1,12 @@
+import { AddressRegionDTO } from './address-region.dto';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsOptional, IsLatitude, IsLongitude, IsIn } from 'class-validator';
-import { BaseDTO } from './base.dto';
 
 /**
  * A AddressDTO object.
  */
-export class AddressDTO extends BaseDTO {
+export class AddressDTO extends AddressRegionDTO {
   id?: number;
 
   @IsNotEmpty()

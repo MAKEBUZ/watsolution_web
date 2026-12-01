@@ -19,6 +19,18 @@ export class Address extends BaseEntity {
   @Column({ name: 'house_number', nullable: true })
   houseNumber?: string;
 
+  @Column({ name: 'country_code', type: 'varchar', nullable: true })
+  countryCode?: string;
+
+  @Column({ name: 'country', type: 'varchar', nullable: true })
+  country?: string;
+
+  @Column({ name: 'state_code', type: 'varchar', nullable: true })
+  stateCode?: string;
+
+  @Column({ name: 'state', type: 'varchar', nullable: true })
+  state?: string;
+
   @Column({ name: 'city' })
   city: string;
 

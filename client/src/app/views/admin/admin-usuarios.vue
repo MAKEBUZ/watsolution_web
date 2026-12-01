@@ -141,14 +141,6 @@ const closeModal = () => {
   saveError.value = ''
 }
 
-const clearLocation = () => {
-  if (formData.value.address) {
-    formData.value.address.latitude = null
-    formData.value.address.longitude = null
-    formData.value.address.locationAccuracy = null
-  }
-}
-
 const saveForm = async () => {
   const address = formData.value.address
   const lat = address?.latitude
@@ -189,6 +181,10 @@ const saveForm = async () => {
         street: formData.value.address?.street,
         houseNumber: formData.value.address?.houseNumber,
         city: formData.value.address?.city,
+        countryCode: formData.value.address?.countryCode,
+        country: formData.value.address?.country,
+        stateCode: formData.value.address?.stateCode,
+        state: formData.value.address?.state,
         latitude: formData.value.address?.latitude,
         longitude: formData.value.address?.longitude,
         locationAccuracy: formData.value.address?.locationAccuracy,
@@ -578,28 +574,6 @@ const downloadQr = () => {
             </div>
           </div>
 
-          <!-- Dirección -->
-          <p class="form-section-title">Dirección</p>
-          <div class="form-row">
-            <div class="form-field">
-              <label class="form-label">Barrio / Urbanización *</label>
-              <input class="form-control" v-model="formData.address!.neighborhood" @input="clearLocation" placeholder="Barrio" required />
-            </div>
-            <div class="form-field">
-              <label class="form-label">Ciudad *</label>
-              <input class="form-control" v-model="formData.address!.city" @input="clearLocation" placeholder="Ciudad" required />
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-field">
-              <label class="form-label">Calle / Carrera</label>
-              <input class="form-control" v-model="formData.address!.street" @input="clearLocation" placeholder="Ej: Calle 12 # 34" />
-            </div>
-            <div class="form-field">
-              <label class="form-label">N° Casa / Apto</label>
-              <input class="form-control" v-model="formData.address!.houseNumber" @input="clearLocation" placeholder="Ej: Casa 5 / Apto 301" />
-            </div>
-          </div>
           <AddressLocator v-if="formData.address" ref="addressLocator" :address="formData.address"
             @select="location => Object.assign(formData.address!, location)" />
         </div>

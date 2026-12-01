@@ -288,25 +288,24 @@ npm run local:up
 
 No uses estas cuentas o credenciales de prueba en un despliegue público.
 
-### Mapa de suscriptores en Pasto
+### Direcciones y mapa de suscriptores
 
-En **Administración → Usuarios**, el mapa parte de Pasto y usa las coordenadas de
-la dirección de cada suscriptor. Rojo significa que conserva al menos una factura
+En **Administración → Usuarios**, el mapa muestra las coordenadas de
+la dirección de cada suscriptor y ajusta la vista a los puntos registrados. Sin puntos, parte de Pasto. Rojo significa que conserva al menos una factura
 `PENDING`, aunque tenga otras pagadas; verde significa que tiene facturas pagadas
 y ninguna pendiente. Las canceladas no suman deuda. Gris indica que no tiene
 facturas vigentes. El estado se consulta cada 30 segundos, al volver a la pestaña
 y con **Actualizar pagos**; al marcar una factura pagada desde Usuarios se actualiza
 inmediatamente.
 
-En **Nuevo usuario / Editar**, la ubicación se obtiene de la calle, número, barrio
-y ciudad mediante **Ubicar con la dirección**. Al guardar sin ubicación también se
+En **Nuevo usuario / Editar**, el formulario ofrece selectores de **País → Estado / Departamento → Ciudad / Municipio**, seguidos de barrio, calle y número. El catálogo se sirve desde la API usando `country-state-city`, sin clave externa. Seleccionar una ciudad sitúa una referencia aproximada en el mapa. **Ubicar con la dirección** busca la vivienda usando la región seleccionada. Al guardar sin ubicación también se
 busca automáticamente. No se solicita escribir latitud ni longitud. Las direcciones
 sin ubicar se pueden abrir directamente desde la lista bajo el mapa.
 
 La búsqueda reconoce abreviaturas como `call 19#18-40`; un apartamento separado no
 reemplaza el número de vivienda incluido en la calle. Primero busca la vivienda,
-luego el barrio y la vía. Si únicamente se conoce Pasto, ofrece una referencia de
-la ciudad. Las aproximaciones se identifican en el formulario y el marcador, y se
+luego el barrio y la vía. Si únicamente se conoce la ciudad, ofrece una referencia de
+ella. Las aproximaciones se identifican en el formulario y el marcador, y se
 pueden afinar con un clic en el mapa. Al cambiar la dirección se borra la ubicación
 anterior. Un fallo de red muestra un error; no se presenta como una coincidencia.
 
@@ -316,7 +315,7 @@ los pagos. Solo envía los campos de dirección, sin nombres ni información de
 facturación. `GEOCODING_PHOTON_URL` permite configurar una instancia propia en lugar
 del servidor público; este último no garantiza disponibilidad ni admite uso masivo
 ([documentación de Photon](https://github.com/komoot/photon#demo-server)). La búsqueda
-está limitada a la zona urbana de Pasto y requiere administrador. La migración
+admite las regiones del catálogo y requiere administrador. La migración
 `AddressLocationAccuracy1793836800000` guarda si el punto corresponde a dirección,
 vía, barrio, ciudad o selección manual; debe aplicarse antes de desplegar.
 
@@ -333,4 +332,28 @@ Verificación de la agregación sobre PostgreSQL local, sin conservar cambios:
 ```sh
 docker cp server/integration/subscriber-map.cjs watsolution-local-app-1:/app/server/integration/subscriber-map.cjs
 docker exec watsolution-local-app-1 node /app/server/integration/subscriber-map.cjs
+```
+
+Los endpoints del catálogo, con autenticación de administrador, son:
+
+- `GET /api/addresses/countries`
+- `GET /api/addresses/countries/:countryCode/states`
+- `GET /api/addresses/countries/:countryCode/states/:stateCode/cities`
+- `POST /api/addresses/locate`: acepta `countryCode`, `stateCode`, `city`, `neighborhood`, `street` y `houseNumber`.
+
+Las ciudades incluyen coordenadas de referencia, no coordenadas de viviendas. Se puede escribir una localidad ausente mediante **Otra ciudad / localidad…** y seleccionar el punto manualmente. Cambiar la región limpia los campos dependientes y el punto anterior; las respuestas atrasadas se descartan. Los registros antiguos de Pasto se presentan como Colombia / Nariño; los de otras ciudades conservan sus valores hasta elegir la región.
+
+Antes de desplegar esta versión sobre una base existente, aplicar `AddressRegion1794441600000`, que añade cuatro columnas opcionales sin modificar registros. El comando siguiente usa exclusivamente `MIGRATION_DATABASE_URL`, que debe apuntar a la base de destino; no ejecuta las migraciones históricas de sincronización:
+
+```sh
+npm run build:prod -w server
+# Exportar MIGRATION_DATABASE_URL desde el entorno seguro del despliegue.
+# Usar MIGRATION_TLS=required si la conexión exige TLS con verificación del certificado.
+npm run migrate:address-region -w server
+```
+
+El arranque de Docker local aplica esta ampliación automáticamente a su base aislada. Para comprobar selectores, cambios de país, puntos en Medellín y Los Ángeles, selección manual con fallo de proveedor y diseño móvil, sin usar cuentas ni guardar registros:
+
+```sh
+node server/integration/address-selectors-browser.cjs
 ```

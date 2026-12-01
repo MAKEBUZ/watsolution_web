@@ -7,7 +7,7 @@ const feature = (properties: any, coords = [-77.2742086, 1.2089804]) => ({
 const response = (features: any[]) => ({ ok: true, json: async () => ({ features }) }) as Response;
 const input = { street: 'call 19#18-40', houseNumber: '12', neighborhood: 'el prado', city: 'pasto' };
 
-describe('Pasto address lookup', () => {
+describe('address lookup', () => {
   let fetchMock: jest.SpyInstance;
   let service: AddressGeocodingService;
   beforeEach(() => { service = new AddressGeocodingService(); fetchMock = jest.spyOn(global, 'fetch'); });
@@ -36,7 +36,21 @@ describe('Pasto address lookup', () => {
   it('labels city-only fallback and rejects wrong-city or out-of-bounds places', async () => {
     fetchMock.mockResolvedValue(response([feature({ name: 'El Prado', osm_key: 'place', osm_value: 'neighbourhood', city: 'Bogotá' }, [-74, 4])]));
     expect(await service.locate({ city: 'Pasto', neighborhood: 'El Prado' })).toMatchObject({ locationAccuracy: 'city' });
-    await expect(service.locate({ city: 'Bogotá' })).rejects.toThrow('disponible para Pasto');
+    expect(await service.locate({ city: 'Medellín', countryCode: 'CO', stateCode: 'ANT' })).toMatchObject({ locationAccuracy: 'city', latitude: expect.any(Number) });
+  });
+  it('searches outside Pasto and includes the selected region in the request and cache', async () => {
+    fetchMock.mockResolvedValue(response([feature({ city: 'Medellín', state: 'Antioquia', street: 'Calle 19', housenumber: '18-40' }, [-75.57, 6.24])]));
+    expect(await service.locate({ ...input, city: 'Medellín', stateCode: 'ANT', countryCode: 'CO' })).toMatchObject({ locationAccuracy: 'address', latitude: 6.24 });
+    const url = fetchMock.mock.calls[0][0] as URL;
+    expect(url.searchParams.get('q')).toContain('Medellín, Antioquia, Colombia');
+    expect(url.searchParams.has('bbox')).toBe(false);
+    expect(await service.locate(input)).toMatchObject({ locationAccuracy: 'city' });
+    expect(fetchMock.mock.calls.length).toBeGreaterThan(1);
+  });
+  it('validates country/state combinations', async () => {
+    await expect(service.locate({ city: 'Pasto', countryCode: 'XX' })).rejects.toThrow('país válido');
+    await expect(service.locate({ city: 'Pasto', countryCode: 'US', stateCode: 'NAR' })).rejects.toThrow('departamento válido');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
   it('reports upstream failures instead of silently claiming a city match', async () => {
     fetchMock.mockRejectedValue(new Error('timeout'));

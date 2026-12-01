@@ -3,18 +3,19 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import type { IAddress, LocationAccuracy } from '@/shared/model/address.model';
 import PastoMap from './pasto-map.vue';
+import AddressFields from './address-fields.vue';
 import { coordinates, locationDescription } from './subscriber-map.model';
 const props = defineProps<{ address: IAddress }>();
-const emit = defineEmits<{ select: [location: Pick<IAddress, 'latitude' | 'longitude' | 'locationAccuracy'>] }>();
+const emit = defineEmits<{ select: [location: Partial<IAddress>] }>();
 const busy = ref(false);
 const error = ref('');
 const resultLabel = ref('');
-const signature = computed(() => JSON.stringify([props.address.street, props.address.houseNumber, props.address.neighborhood, props.address.city]));
+const signature = computed(() => JSON.stringify([props.address.street, props.address.houseNumber, props.address.neighborhood, props.address.city, props.address.countryCode, props.address.stateCode]));
 const hasLocation = computed(() => Boolean(coordinates(props.address.latitude, props.address.longitude)));
 let generation = 0;
 let task: Promise<boolean> | undefined;
 let disposed = false;
-watch(signature, () => { generation++; error.value = ''; resultLabel.value = ''; });
+watch(signature, () => { generation++; error.value = ''; resultLabel.value = ''; }, { flush: 'sync' });
 onUnmounted(() => { disposed = true; generation++; });
 
 function manualSelect(latitude: number, longitude: number) {
@@ -29,10 +30,10 @@ function locate(): Promise<boolean> {
   const requestGeneration = ++generation;
   busy.value = true;
   error.value = '';
-  const { street, houseNumber, neighborhood, city } = props.address;
+  const { street, houseNumber, neighborhood, city, countryCode, country, stateCode, state } = props.address;
   task = (async () => {
     try {
-      const { data } = await axios.post<{ latitude: number; longitude: number; locationAccuracy: LocationAccuracy; label: string }>('/api/addresses/locate', { street, houseNumber, neighborhood, city });
+      const { data } = await axios.post<{ latitude: number; longitude: number; locationAccuracy: LocationAccuracy; label: string }>('/api/addresses/locate', { street, houseNumber, neighborhood, city, countryCode, country, stateCode, state });
       if (disposed || generation !== requestGeneration) return false;
       emit('select', { latitude: data.latitude, longitude: data.longitude, locationAccuracy: data.locationAccuracy });
       resultLabel.value = data.label;
@@ -51,8 +52,9 @@ onMounted(() => { if (!hasLocation.value && props.address.city && (props.address
 
 <template>
   <section class="address-locator" aria-label="Ubicar dirección">
+    <AddressFields :address="address" @change="patch => emit('select', patch)" />
     <div class="lookup-header">
-      <div><h3>Ubicación de la dirección</h3><p>Usamos la calle, el barrio y la ciudad para ubicarla. No necesitas escribir coordenadas.</p></div>
+      <div><h3>Ubicación de la dirección</h3><p>Selecciona país, departamento y ciudad; completa la dirección para buscarla. No necesitas escribir coordenadas.</p></div>
       <button type="button" :disabled="busy" @click="locate">{{ busy ? 'Buscando dirección…' : 'Ubicar con la dirección' }}</button>
     </div>
     <p v-if="busy" role="status">Buscando la vivienda y, si no está registrada, una referencia del barrio.</p>
@@ -62,7 +64,7 @@ onMounted(() => { if (!hasLocation.value && props.address.city && (props.address
       <span v-if="resultLabel">{{ resultLabel }}</span>
       <span v-if="['neighborhood', 'street', 'city'].includes(address.locationAccuracy ?? '')">Puedes guardar esta referencia aproximada o hacer clic en la vivienda para afinarla.</span>
     </div>
-    <PastoMap editable :latitude="address.latitude" :longitude="address.longitude" @select="manualSelect" />
+    <PastoMap editable :latitude="address.latitude" :longitude="address.longitude" :location-accuracy="address.locationAccuracy" @select="manualSelect" />
     <small>Búsqueda: Photon · datos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a></small>
   </section>
 </template>

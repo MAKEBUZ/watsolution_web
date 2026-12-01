@@ -6,6 +6,10 @@
           <span v-text="t$('watsolutionApp.address.detail.title')"></span> {{ address.id }}
         </h2>
         <dl class="row jh-entity-details">
+          <dt>País</dt>
+          <dd>{{ address.country || address.countryCode || 'Sin especificar' }}</dd>
+          <dt>Estado / Departamento</dt>
+          <dd>{{ address.state || 'Sin especificar' }}</dd>
           <dt>
             <span v-text="t$('watsolutionApp.address.neighborhood')"></span>
           </dt>

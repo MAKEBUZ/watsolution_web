@@ -77,7 +77,7 @@ onUnmounted(() => { disposed = true; clearInterval(timer); window.removeEventLis
 <template>
   <section class="subscriber-map" aria-labelledby="subscriber-map-title">
     <header>
-      <div><h2 id="subscriber-map-title">Suscriptores en Pasto</h2><p>Ubicación de viviendas y estado de sus facturas · Nariño, Colombia</p></div>
+      <div><h2 id="subscriber-map-title">Mapa de suscriptores</h2><p>Ubicación de viviendas y estado de sus facturas</p></div>
       <button type="button" :disabled="loading" @click="reload">{{ loading ? 'Actualizando…' : 'Actualizar pagos' }}</button>
     </header>
     <div class="legend">

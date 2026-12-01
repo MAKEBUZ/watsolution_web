@@ -38,6 +38,8 @@ export class AdminStatsService {
       .addSelect('a.houseNumber', 'houseNumber')
       .addSelect('a.neighborhood', 'neighborhood')
       .addSelect('a.city', 'city')
+      .addSelect('a.state', 'state')
+      .addSelect('a.country', 'country')
       .addSelect('a.latitude', 'latitude')
       .addSelect('a.longitude', 'longitude')
       .addSelect('a.locationAccuracy', 'locationAccuracy')
@@ -52,7 +54,7 @@ export class AdminStatsService {
       id: Number(row.id), fullName: row.fullName, subscriberNumber: row.subscriberNumber,
       locationAccuracy: row.locationAccuracy,
       addressId: row.addressId == null ? null : Number(row.addressId),
-      address: [row.street, row.houseNumber, row.neighborhood, row.city].filter(Boolean).join(', '),
+      address: [row.street, row.houseNumber, row.neighborhood, row.city, row.state, row.country].filter(Boolean).join(', '),
       latitude: row.latitude == null ? null : Number(row.latitude),
       longitude: row.longitude == null ? null : Number(row.longitude),
       pendingCount: Number(row.pendingCount), paidCount: Number(row.paidCount), pendingAmount: Number(row.pendingAmount),

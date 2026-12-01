@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useVuelidate } from '@vuelidate/core';
 
 import AddressService from './address.service';
+import AddressLocator from '@/shared/map/address-locator.vue';
 import { useValidation } from '@/shared/composables';
 import { useAlertService } from '@/shared/alert/alert.service';
 
@@ -12,6 +13,7 @@ import { Address, type IAddress } from '@/shared/model/address.model';
 export default defineComponent({
   compatConfig: { MODE: 3 },
   name: 'AddressUpdate',
+  components: { AddressLocator },
   setup() {
     const addressService = inject('addressService', () => new AddressService());
     const alertService = inject('alertService', () => useAlertService(), true);
