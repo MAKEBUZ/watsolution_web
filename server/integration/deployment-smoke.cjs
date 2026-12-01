@@ -9,6 +9,7 @@ const { Address } = require('../dist/domain/address.entity');
 const { Invoice } = require('../dist/domain/invoice.entity');
 const { ActivityLog } = require('../dist/domain/activity-log.entity');
 const { User } = require('../dist/domain/user.entity');
+const { Testimonial } = require('../dist/domain/testimonial.entity');
 const { AdminStatsService } = require('../dist/service/admin-stats.service');
 const { BoldService } = require('../dist/service/bold.service');
 const { PersonService } = require('../dist/service/person.service');
@@ -20,6 +21,11 @@ const { PersonService } = require('../dist/service/person.service');
   await runner.startTransaction();
   try {
     const manager = runner.manager;
+    const testimonials = manager.getRepository(Testimonial);
+    const testimonial = await testimonials.save({ name: 'Release smoke', role: '', company: '', text: 'Transactional permission check', published: false, position: 0 });
+    assert.ok(await testimonials.findOneBy({ id: testimonial.id }));
+    await testimonials.update(testimonial.id, { text: 'Updated permission check' });
+    await testimonials.delete(testimonial.id);
     const people = manager.getRepository(Person);
     const invoices = manager.getRepository(Invoice);
     const now = Date.now();
@@ -55,7 +61,7 @@ const { PersonService } = require('../dist/service/person.service');
     assert.equal(marker.pendingCount, 0);
     assert.equal(marker.paidCount, 1);
     assert.equal((await bold.processResult(invoice.id, order.boldOrderId)).invoiceStatus, 'PAID');
-    console.log('PASS: regional address creation, seven decimals, subscriber map, Bold hash, signature rejection, payment idempotency and debt clearing; all changes rolled back.');
+    console.log('PASS: testimonial runtime permissions, regional address creation, seven decimals, subscriber map, Bold hash, signature rejection, payment idempotency and debt clearing; all changes rolled back.');
   } finally {
     await runner.rollbackTransaction();
     await runner.release();

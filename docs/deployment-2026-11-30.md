@@ -26,6 +26,8 @@ node dist/address-region-migration.js
 
 El primer comando registró `AdminExperience1792882800000`; las migraciones previas de seguridad y WhatsApp ya estaban aplicadas. El segundo registró `AddressCoordinates1793750400000`, `AddressLocationAccuracy1793836800000` y `AddressRegion1794441600000`. Las coordenadas existentes mantienen siete decimales. Repetir el entry point de direcciones no vuelve a aplicar cambios.
 
+Después de crear `testimonial`, se aplicaron los permisos de tabla y secuencia con `docker/production/grants.sql` y `psql -v runtime_role=watsolution_runtime`. La revisión de producción detectó inicialmente ese permiso faltante; tras corregirlo, `/api/public/testimonials` devuelve HTTP 200. El usuario de ejecución puede consultar todas las tablas de la aplicación y no recibe acceso a las tablas de historial de migraciones.
+
 La configuración administrativa de migración se suministró con `MIGRATION_DATABASE_URL`, separada del usuario de ejecución de la API. Las diez personas `TEST-MAPA-JUANOY-01` a `TEST-MAPA-JUANOY-10` permanecen en producción. Sus coordenadas siguen pendientes de confirmar: no se inventaron ubicaciones durante este despliegue.
 
 ## Validación
@@ -34,7 +36,7 @@ La configuración administrativa de migración se suministró con `MIGRATION_DAT
 - Frontend: 54 archivos, 296 pruebas aprobadas. En Node 26 se ejecutó Vitest con `NODE_OPTIONS=--no-experimental-webstorage` para usar el almacenamiento de happy-dom.
 - Compilaciones de servidor y cliente aprobadas.
 - Navegador: selectores regionales, cambio de ciudad, eliminación de coordenadas obsoletas, selección manual y diseño móvil.
-- `server/integration/deployment-smoke.cjs` sobre la copia restaurada: creación transaccional de suscriptor con región, siete decimales, deuda del mapa, hash Bold, rechazo de firma inválida, webhook idempotente y saldo actualizado. Los cambios de esta prueba se revirtieron.
+- `server/integration/deployment-smoke.cjs` sobre la copia restaurada: permisos CRUD de testimonios, creación transaccional de suscriptor con región, siete decimales, deuda del mapa, hash Bold, rechazo de firma inválida, webhook idempotente y saldo actualizado. Los cambios de esta prueba se revirtieron.
 - Imagen nueva sobre la copia: inicio de sesión normal, cuenta, catálogos, mapa con los diez registros, usuarios y estado de WhatsApp; rechazo HTTP de webhook Bold sin firma.
 - Producción: ambos contenedores saludables; portada, login y condiciones responden HTTP 200, sin errores JavaScript en Chromium. El SDK público de Bold responde HTTP 200.
 
