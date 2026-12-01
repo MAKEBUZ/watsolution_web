@@ -65,3 +65,13 @@ Resultado: 11 ubicaciones nuevas guardadas y una existente conservada, para 12 d
 API `release-14d43c7`: los registros creados desde Usuarios quedan activos, con el correo como login y la identificación como contraseña inicial almacenada mediante bcrypt. Se eliminan espacios exteriores y se conservan los ceros iniciales. Las actualizaciones de perfil no cambian la contraseña. No se modifica la política de cambio o recuperación de contraseñas.
 
 Validación: 35 suites y 249 pruebas aprobadas, compilación de producción y registro transaccional real revertido después de comprobar activación, rol y hash. Se habilitó únicamente la cuenta pendiente indicada por el titular; su inicio de sesión y consulta del portal respondieron HTTP 200 y se cerró la sesión de prueba. No se requieren migraciones. Respaldo de base y Compose en `/opt/watsolution/releases/20261130-access-14d43c7/`.
+
+## Lectura inicial y confirmación de Bold
+
+El cliente permite registrar explícitamente la primera lectura y su fecha desde Facturación en punto físico. Usa la captura idempotente existente, sin crear una factura ni asumir un consumo inicial. La siguiente lectura debe tener fecha posterior. La lectura inicial solicitada para el suscriptor se registró únicamente después de confirmar valor y fecha.
+
+La versión `3f0f372` consulta el comprobante directamente en la API oficial de Bold al volver del pago o pulsar «Verificar nuevamente». La referencia recibida por el navegador debe coincidir con la factura y la referencia que devuelve Bold; se valida aprobación, identificador de transacción e importe antes de liquidar. Comparte la transacción con bloqueo y auditoría del webhook, para evitar duplicar el registro de pago. Los errores del proveedor permiten reintentar sin mostrar una aprobación falsa. Documentación del proveedor: https://developers.bold.co/pagos-en-linea/boton-de-pagos/consulta-de-transacciones.
+
+Validación previa: 261 pruebas del servidor, 301 del cliente y ambas compilaciones aprobadas. Respaldo de base y Compose en `/opt/watsolution/releases/20261130-bold-3f0f372/`. Sin migraciones de esquema.
+
+Verificación en producción: el proveedor confirmó la referencia de la factura 30 como aprobada por $5.500. Dos consultas autenticadas consecutivas devolvieron `APPROVED / PAID`; la base conserva un único evento `PAGO_FACTURA` para `FAC-30`. Se cerró la sesión de verificación. Corresponde al pago de prueba realizado por el usuario; no se inició un cobro adicional.
