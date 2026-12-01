@@ -59,3 +59,9 @@ La actualización de registros existentes se ejecuta explícitamente con `server
 Respaldo y primera ejecución: `/opt/watsolution/releases/20261130-auto-b453d27/`. Corrección de campos nulos y segunda ejecución: `/opt/watsolution/releases/20261130-auto-52e8e90/`. No se requieren nuevas migraciones de esquema.
 
 Resultado: 11 ubicaciones nuevas guardadas y una existente conservada, para 12 de 16 usuarios ubicados. Permanecen cuatro registros sin ubicación válida, con ciudad `ciudad` o `Demostración`; requieren una dirección real. La tabla de noticias permanece vacía.
+
+## Acceso inicial de suscriptores
+
+API `release-14d43c7`: los registros creados desde Usuarios quedan activos, con el correo como login y la identificación como contraseña inicial almacenada mediante bcrypt. Se eliminan espacios exteriores y se conservan los ceros iniciales. Las actualizaciones de perfil no cambian la contraseña. No se modifica la política de cambio o recuperación de contraseñas.
+
+Validación: 35 suites y 249 pruebas aprobadas, compilación de producción y registro transaccional real revertido después de comprobar activación, rol y hash. Se habilitó únicamente la cuenta pendiente indicada por el titular; su inicio de sesión y consulta del portal respondieron HTTP 200 y se cerró la sesión de prueba. No se requieren migraciones. Respaldo de base y Compose en `/opt/watsolution/releases/20261130-access-14d43c7/`.
