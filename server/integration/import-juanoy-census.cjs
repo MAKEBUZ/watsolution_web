@@ -6,7 +6,6 @@ const { DataSource } = require('typeorm');
 const { ormConfig } = require('../dist/orm.config');
 const { encodePassword } = require('../dist/security/password-util');
 const { planCensus } = require('./census-plan.cjs');
-const { CensusOptionalIdentity1796083200000 } = require('../dist/migrations/1796083200000-CensusOptionalIdentity');
 const source = process.argv.find(a => a.startsWith('--source='))?.slice(9);
 const actor = 'census-juanoy-2026-12-01';
 const demoIds = [5,6,7,13,14,15,16,17,18,19,20,21,22];
@@ -45,9 +44,8 @@ const expectedNumbers = ['DEMO-AWS-1','DEMO-AWS-2','DEMO-AWS-3',...Array.from({l
    }
    console.log(JSON.stringify({mode:process.argv.includes('--apply')?'apply':'dry-run',deletePeople:demos.length,deleteAccounts:userIds.length,importPeople:plan.records.length-existing,existing,activateAccounts:plan.records.filter(r=>r.activate&&!r.existing).length,withoutAccess:plan.records.filter(r=>!r.activate).length,duplicateRows:plan.duplicates,conflicts:plan.conflicts.map(g=>({subscriber:g[0].subscriberNumber,rows:g.map(r=>r.row)}))}));
    if(!process.argv.includes('--apply')) return;
-   await new CensusOptionalIdentity1796083200000().up(q);
-   // Keep TypeORM migration bookkeeping aligned without executing unrelated old migrations.
-   await q.query(`INSERT INTO migrations(timestamp,name) SELECT 1796083200000,'CensusOptionalIdentity1796083200000' WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE name='CensusOptionalIdentity1796083200000')`);
+   const nullable = await q.query("SELECT count(*)::int AS n FROM information_schema.columns WHERE table_schema='public' AND is_nullable='YES' AND ((table_name='person' AND column_name='document_number') OR (table_name='jhi_user' AND column_name='email'))");
+   if (nullable[0].n !== 2) throw Error('Apply CensusOptionalIdentity migration as schema owner before importing');
    // Delete only the exact verified test subscribers; preserve all other application records.
    await q.query('DELETE FROM person WHERE id=ANY($1::int[])',[demos.map(p=>p.id)]);
    if(userIds.length) {

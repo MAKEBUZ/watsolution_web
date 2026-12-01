@@ -4,7 +4,7 @@ La exportación del Excel se mantiene fuera de Git. No se ejecutan macros ni fó
 
 1. Exportar con `python3 server/integration/export-juanoy-census.py archivo.xlsx /ruta/privada/censo.json`.
 2. Compilar el servidor y ejecutar desde su directorio `node integration/import-juanoy-census.cjs --source=/ruta/privada/censo.json` para revisar el plan.
-3. Respaldar la base de datos antes de repetir con `--apply`.
+3. Respaldar la base de datos y aplicar CensusOptionalIdentity como propietario del esquema; la cuenta de la aplicación no necesita permisos DDL. Repetir la importación con `--apply`.
 
 La operación es transaccional y repetible: comprueba los IDs, nombres y matrículas exactos de los 13 registros de prueba antes de eliminarlos. Se detiene si tienen lecturas, facturas o reportes. Elimina sus tres cuentas vinculadas y sesiones; conserva el resto de suscriptores y el historial financiero. Los domicilios antiguos se conservan para no afectar otras referencias.
 
