@@ -10,6 +10,7 @@ import { User } from '../domain/user.entity';
 import { CreatePersonWithAccountDTO } from './dto/create-person-with-account.dto';
 import { PersonStatus } from '../domain/enumeration/person-status';
 import { AddressService } from './address.service';
+import { enrollRegistration, registrationPhone } from './whatsapp-registration';
 import { encodePassword } from '../security/password-util';
 
 const relations = {
@@ -27,7 +28,7 @@ export class PersonService {
     if (!documentNumber || Buffer.byteLength(documentNumber, 'utf8') > 72) {
       throw new HttpException('Invalid document number', HttpStatus.BAD_REQUEST);
     }
-    dto = await this.addresses.prepareLocation({ ...dto, documentNumber });
+    dto = await this.addresses.prepareLocation({ ...dto, documentNumber, phone: registrationPhone(dto.phone) });
     const login = dto.email.trim().toLowerCase();
     const password = await encodePassword(documentNumber);
     try {
@@ -60,6 +61,7 @@ export class PersonService {
           userId: String(user.id),
           ...audit,
         });
+        await enrollRegistration(manager, user.id, person.id, dto.phone);
         return PersonMapper.fromEntityToDTO(person);
       });
     } catch (error) {

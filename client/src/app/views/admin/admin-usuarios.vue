@@ -615,7 +615,8 @@ const downloadQr = () => {
                 Teléfono *
 
               </label>
-              <input class="form-control" v-model="formData.phone" placeholder="Teléfono" required />
+              <input class="form-control" v-model="formData.phone" placeholder="3001234567 o +573001234567" required />
+              <small v-if="!isEditing" class="form-hint">Al registrar al usuario se habilitan los avisos de facturas y pagos por WhatsApp en este número. Puede cancelarlos respondiendo BAJA.</small>
             </div>
           </div>
           <div class="form-row">
