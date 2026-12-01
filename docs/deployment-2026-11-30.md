@@ -83,3 +83,17 @@ Versión `55d9189`: el registro valida y normaliza el teléfono y habilita los a
 El mantenimiento explícito `server/integration/enroll-registered-whatsapp.cjs --apply` habilita los registros existentes con número válido y cuenta asociada; informa números compartidos, inválidos o cuentas ambiguas sin modificarlos. No activa cuentas de acceso inactivas ni reenvía eventos históricos. Respaldo de base y Compose: `/opt/watsolution/releases/20261130-enroll-55d9189/`. Sin migraciones de esquema. Validación previa: 271 pruebas del backend, 301 del frontend y ambas compilaciones aprobadas.
 
 Resultado en producción: se habilitó el suscriptor 23; los otros 16 registros tienen teléfono inválido o vacío. La creación real de un suscriptor dentro de una transacción de prueba confirmó la inscripción automática y luego se revirtió. La cuenta 23 conserva avisos activos. No se enviaron mensajes sintéticos ni se reabrió la factura ya pagada.
+
+## Revisión completa del despliegue
+
+Se desplegaron API y cliente `release-b356ba6`, incluida la disponibilidad independiente de plantillas de WhatsApp del commit `2e33e6a`. La compilación del servidor se hizo desde una carpeta `dist` limpia. Se compararon por SHA-256 los 347 archivos compilados del backend y 119 archivos del cliente: coinciden con el build local; nginx conserva su página de error estándar. Se eliminaron los metadatos auxiliares de macOS del empaquetado. Las variables del `.env` local coinciden con las cargadas en la API; no se versionaron secretos.
+
+Validaciones realizadas:
+
+- 271 pruebas del servidor y 301 del cliente aprobadas.
+- Integración PostgreSQL aislada: factura móvil, reintento idempotente, conflicto, rollback y avisos por plantilla; peticiones Meta interceptadas, sin mensajes de prueba reales.
+- Copia restaurada de producción: permisos, registro con ubicación y WhatsApp, mapa, firma Bold, rechazo de firma falsa, confirmación idempotente y saldo. Se eliminaron la copia y el entorno temporal al finalizar.
+- Navegador: diálogo de ubicación en escritorio/móvil; sesión real en producción, portal, pagos, configuración WhatsApp y resultado aprobado de la factura 30, sin errores JavaScript.
+- API, cliente y base saludables. Noticias permanece vacío, la factura 30 pagada y los avisos del suscriptor 23 activos.
+
+Respaldo de base, Compose y registros de compilación: `/opt/watsolution/releases/20261130-final-b356ba6/`. No se requieren migraciones nuevas ni se realizaron cobros adicionales. La prueba de WhatsApp comprueba integración y aprobación de plantillas; la entrega de un próximo aviso real dependerá de Meta y de que el teléfono registrado tenga WhatsApp.
