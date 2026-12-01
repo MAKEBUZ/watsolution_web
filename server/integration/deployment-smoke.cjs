@@ -32,7 +32,7 @@ const { PersonService } = require('../dist/service/person.service');
     const invoices = manager.getRepository(Invoice);
     const now = Date.now();
     const person = await new PersonService(people, new AddressService(manager.getRepository(Address), new AddressGeocodingService())).createWithAccount({
-      fullName: 'Release smoke', documentNumber: `RELEASE-${now}`, phone: '0000000000',
+      fullName: 'Release smoke', documentNumber: `RELEASE-${now}`, phone: '3009999991',
       email: `release-${now}@example.test`, neighborhood: 'Juanoy Alto', street: 'Carrera 45', houseNumber: '20-71',
       city: 'Pasto', countryCode: 'CO', country: 'Colombia', stateCode: 'NAR', state: 'Nariño',
       latitude: 1.2136547, longitude: -77.2811234, locationAccuracy: 'manual',
