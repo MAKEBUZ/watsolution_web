@@ -58,10 +58,23 @@ describe('Atomic field billing contract', () => {
     await expect(f.service.capture({ id: 3, authorities: ['ROLE_OPERATOR'] } as any, value)).rejects.toThrow();
     expect(f.meters.save).not.toHaveBeenCalled();
   });
-  it.each([{ amountDue: 1 }, { billing: { ...value.billing, rate: -1 } }, { tariffId: 'invalid' }])(
-    'rejects manipulated fields %j',
-    extra => {
-      expect(() => fieldCommand({ ...value, ...extra })).toThrow();
-    },
-  );
+  it('creates a supplied initial reference and the first invoice atomically', async () => {
+    const f = fixture();
+    f.meters.findOne.mockResolvedValue(null);
+    f.meters.save.mockImplementation(async row => ({ ...row, id: f.meters.save.mock.calls.length === 1 ? 8 : 9 }));
+    const actor = { id: 2, login: 'synthetic', authorities: ['ROLE_ADMIN'] } as any;
+    const result = await f.service.capture(actor, { ...value, previousMeterId: null, initialReading: 100 });
+    expect(result).toEqual(expect.objectContaining({ meterId: 9, invoiceId: 22, amountDue: 6000 }));
+    expect(f.meters.save).toHaveBeenCalledTimes(2);
+    expect(f.meters.save.mock.calls[0][0]).toMatchObject({ waterMeasure: 100 });
+  });
+  it.each([
+    { amountDue: 1 },
+    { billing: { ...value.billing, rate: -1 } },
+    { tariffId: 'invalid' },
+    { previousMeterId: null },
+    { initialReading: 101 },
+  ])('rejects manipulated fields %j', extra => {
+    expect(() => fieldCommand({ ...value, ...extra })).toThrow();
+  });
 });

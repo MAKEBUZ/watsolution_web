@@ -18,12 +18,34 @@ export function fieldCommand(value: any) {
     typeof value !== 'object' ||
     Array.isArray(value) ||
     Object.keys(value).some(
-      k => !['operationId', 'personId', 'previousMeterId', 'waterMeasure', 'readingDate', 'observation', 'billing', 'tariffId'].includes(k),
+      k =>
+        ![
+          'operationId',
+          'personId',
+          'previousMeterId',
+          'waterMeasure',
+          'readingDate',
+          'observation',
+          'billing',
+          'tariffId',
+          'initialReading',
+        ].includes(k),
     )
   )
     throw new BadRequestException('Invalid capture fields');
-  const { billing, tariffId, ...reading } = value;
+  const { billing, tariffId, initialReading, ...reading } = value;
   const command = validateReading(reading);
+  if (
+    initialReading !== undefined &&
+    (!Number.isFinite(initialReading) ||
+      initialReading < 0 ||
+      initialReading > 99999999.99 ||
+      Math.abs(initialReading * 100 - Math.round(initialReading * 100)) > 0.00001 ||
+      initialReading > command.waterMeasure ||
+      command.previousMeterId !== null)
+  ) {
+    throw new BadRequestException('Invalid initial reading');
+  }
   if (
     !billing ||
     typeof billing !== 'object' ||
@@ -40,7 +62,15 @@ export function fieldCommand(value: any) {
   calculateBill(0, prices.rate, prices.fixedCharge, prices.subsidy, prices.surcharges);
   if (tariffId !== undefined && (typeof tariffId !== 'string' || !uuid.test(tariffId)))
     throw new BadRequestException('Invalid tariff version');
-  return { ...command, billing: prices, ...(tariffId ? { tariffId } : {}) };
+  if (command.previousMeterId === null && initialReading === undefined) {
+    throw new BadRequestException('Initial reading required');
+  }
+  return {
+    ...command,
+    billing: prices,
+    ...(tariffId ? { tariffId } : {}),
+    ...(initialReading === undefined ? {} : { initialReading }),
+  };
 }
 
 @Injectable()
@@ -117,8 +147,21 @@ export class FieldBillingService {
         throw new ConflictException('Tariff snapshot changed');
       }
       const meters = manager.getRepository(Meter);
-      const previous = await meters.findOne({ where: { person: { id: person.id } }, order: { readingDate: 'DESC', id: 'DESC' } });
-      if (!previous || previous.id !== command.previousMeterId) throw new ConflictException('Previous reading changed or missing');
+      let previous = await meters.findOne({ where: { person: { id: person.id } }, order: { readingDate: 'DESC', id: 'DESC' } });
+      if (command.initialReading !== undefined) {
+        if (previous || command.previousMeterId !== null) throw new ConflictException('Previous reading changed or missing');
+        previous = await meters.save({
+          person: { id: person.id },
+          waterMeasure: command.initialReading,
+          readingDate: command.readingDate,
+          observation: 'Referencia inicial registrada para facturación.',
+          createdAt: new Date(),
+          createdBy: user.login,
+          lastModifiedBy: user.login,
+        });
+      } else if (!previous || previous.id !== command.previousMeterId) {
+        throw new ConflictException('Previous reading changed or missing');
+      }
       if (command.waterMeasure < Number(previous.waterMeasure) || command.readingDate < String(previous.readingDate).slice(0, 10))
         throw new ConflictException('Reading requires review');
       const consumption = (Math.round(command.waterMeasure * 100) - Math.round(Number(previous.waterMeasure) * 100)) / 100;
@@ -133,24 +176,22 @@ export class FieldBillingService {
         createdBy: user.login,
         lastModifiedBy: user.login,
       });
-      const invoice = await manager
-        .getRepository(Invoice)
-        .save({
-          person: { id: person.id },
-          meter: { id: meter.id },
-          issueDate: now,
-          dueDate: new Date(now.getTime() + 30 * 86400000),
-          consumptionM3: consumption,
-          amountDue,
-          ratePerM3: prices.rate,
-          fixedCharge: prices.fixedCharge,
-          subsidyPercent: prices.subsidy,
-          additionalCharges: prices.surcharges,
-          status: InvoiceStatus.PENDING,
-          createdAt: now,
-          createdBy: user.login,
-          lastModifiedBy: user.login,
-        });
+      const invoice = await manager.getRepository(Invoice).save({
+        person: { id: person.id },
+        meter: { id: meter.id },
+        issueDate: now,
+        dueDate: new Date(now.getTime() + 30 * 86400000),
+        consumptionM3: consumption,
+        amountDue,
+        ratePerM3: prices.rate,
+        fixedCharge: prices.fixedCharge,
+        subsidyPercent: prices.subsidy,
+        additionalCharges: prices.surcharges,
+        status: InvoiceStatus.PENDING,
+        createdAt: now,
+        createdBy: user.login,
+        lastModifiedBy: user.login,
+      });
       const result = {
         operationId: command.operationId,
         personId: person.id,

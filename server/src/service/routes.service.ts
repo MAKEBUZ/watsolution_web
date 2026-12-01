@@ -19,6 +19,21 @@ export function coordinates(value: any): [number, number] {
 export const addressLabel = (a: Partial<Address>) =>
   [a.street, a.houseNumber, a.neighborhood, a.city, 'Colombia'].filter(Boolean).join(', ');
 
+// Normalize only the provider query; keep the subscriber's original address.
+export function geocodingAddress(a: Partial<Address>): string {
+  const normalize = (value: string) => value.trim()
+    .replace(/^(?:cra|cr|kra|kr)\.?\s*(?=\d)/i, 'Carrera ')
+    .replace(/^(?:cll|cl)\.?\s*(?=\d)/i, 'Calle ')
+    .replace(/(?:\b(?:no|nro)\.?|\bn[úu]mero|\bn[°º])\s*(?=\d)/gi, '# ')
+    .replace(/\s*#\s*/g, ' # ')
+    .replace(/\s*[-–]\s*/g, '-')
+    .replace(/\s+/g, ' ').trim();
+  let street = normalize(a.street || '');
+  const house = normalize(a.houseNumber || '').replace(/^#\s*/, '');
+  if (house && !street.endsWith(`# ${house}`)) street += ` # ${house}`;
+  return [street, a.neighborhood?.trim(), a.city?.trim(), 'Colombia'].filter(Boolean).join(', ');
+}
+
 @Injectable()
 export class RoutesService {
   private nextGeocode = 0;
@@ -48,17 +63,23 @@ export class RoutesService {
     const person = await this.person(id);
     if (!person.address.city || !person.address.street)
       throw new BadRequestException('Completa ciudad y calle antes de buscar la dirección.');
-    const address = addressLabel(person.address);
+    const address = geocodingAddress(person.address);
     const cached = this.cache.get(address);
     if (cached && Date.now() - cached.time < 86400000) return cached.data;
     if (Date.now() < this.nextGeocode) throw new HttpException('Espera un momento antes de buscar otra dirección.', 429);
     this.nextGeocode = Date.now() + 1100;
     const url = new URL(process.env.GEOCODING_URL || 'https://nominatim.openstreetmap.org/search');
-    url.search = new URLSearchParams({ q: address, format: 'jsonv2', limit: '5', countrycodes: 'co' }).toString();
+    url.search = new URLSearchParams({ q: address, format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'co' }).toString();
     const data = await this.json(url);
     if (!Array.isArray(data)) throw new ServiceUnavailableException();
     const results = data
-      .map(p => ({ label: String(p.display_name), latitude: Number(p.lat), longitude: Number(p.lon) }))
+      // A city/neighborhood centroid is not a household location.
+      .filter(p => p.address?.road && Number(p.place_rank) >= 26)
+      .map(p => ({
+        label: `${p.address.house_number ? '' : 'Calle aproximada, número no confirmado: '}${String(p.display_name)}`,
+        latitude: Number(p.lat),
+        longitude: Number(p.lon),
+      }))
       .filter(
         p => Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && Math.abs(p.latitude) <= 90 && Math.abs(p.longitude) <= 180,
       );
