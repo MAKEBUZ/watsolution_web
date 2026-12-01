@@ -8,6 +8,7 @@ import PersonService from '@/entities/person/person.service';
 import type { IPerson } from '@/shared/model/person.model';
 import type { IAddress } from '@/shared/model/address.model';
 import type { IMeter } from '@/shared/model/meter.model';
+import UserLocationDialog from '@/shared/map/user-location-dialog.vue';
 import SubscriberMap from '@/shared/map/subscriber-map.vue';
 import AddressLocator from '@/shared/map/address-locator.vue';
 import { coordinates } from '@/shared/map/subscriber-map.model';
@@ -83,6 +84,7 @@ const saving = ref(false);
 const saveError = ref('');
 const formData = ref<FormState>({});
 const mapRevision = ref(0);
+const locationPerson = ref<IPerson | null>(null);
 const addressLocator = ref<InstanceType<typeof AddressLocator> | null>(null);
 
 // ── Delete confirmation ───────────────────────────────────────────────────────
@@ -524,6 +526,9 @@ const downloadQr = () => {
                   </td>
                   <td>{{ formatDate(person.createdAt) }}</td>
                   <td class="actions-cell">
+                    <button type="button" class="btn-icon" title="Ubicación" :aria-label="`Ubicación de ${person.fullName}`" @click="locationPerson = person">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </button>
                     <button class="btn-icon btn-icon--history" title="Historial de mediciones" @click="openDrawer(person)">
                       <font-awesome-icon icon="tachometer-alt" :size="15" />
                     </button>
@@ -568,6 +573,8 @@ const downloadQr = () => {
         </div>
       </div>
     </main>
+
+    <UserLocationDialog v-if="locationPerson" :person="locationPerson" @close="locationPerson = null" @saved="loadPersons" />
 
     <!-- Create / Edit modal -->
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">

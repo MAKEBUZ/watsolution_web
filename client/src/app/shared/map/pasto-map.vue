@@ -77,7 +77,7 @@ function showAll() {
 }
 
 onMounted(() => {
-  map = L.map(container.value!, { scrollWheelZoom: false }).setView(coordinates(props.latitude, props.longitude) ?? PASTO_CENTER, props.editable ? 16 : 13);
+  map = L.map(container.value!, { scrollWheelZoom: false, zoomAnimation: false }).setView(coordinates(props.latitude, props.longitude) ?? PASTO_CENTER, props.editable ? 16 : 13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
@@ -90,12 +90,12 @@ onMounted(() => {
   renderMarkers();
 });
 watch(() => [props.people, props.latitude, props.longitude, props.locationAccuracy], renderMarkers, { deep: true });
-onUnmounted(() => { resizeObserver?.disconnect(); map?.remove(); map = undefined; });
+onUnmounted(() => { resizeObserver?.disconnect(); map?.stop(); map?.remove(); map = undefined; });
 </script>
 
 <template>
   <div class="pasto-map">
-    <div class="map-tools">
+    <div class="pasto-map-tools">
       <button type="button" @click="centerPasto">{{ editable ? 'Centrar ubicación' : 'Centrar en Pasto' }}</button>
       <button v-if="!editable" type="button" @click="showAll">Ver todas las ubicaciones</button>
       <span v-if="editable">Haz clic en la ubicación exacta de la vivienda.</span>
@@ -108,7 +108,7 @@ onUnmounted(() => { resizeObserver?.disconnect(); map?.remove(); map = undefined
 <style scoped>
 .map-canvas { height: 440px; width: 100%; border-radius: 12px; z-index: 0; background: #e8eef1; }
 .map-canvas.compact { height: 280px; }
-.map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-.map-tools button { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #334155; cursor: pointer; }
-.map-tools span, p { font-size: 13px; color: #475569; }
+.pasto-map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.pasto-map-tools button { background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #334155; cursor: pointer; }
+.pasto-map-tools span, p { font-size: 13px; color: #475569; }
 </style>
