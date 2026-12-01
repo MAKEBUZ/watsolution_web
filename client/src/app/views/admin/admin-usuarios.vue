@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, onUnmounted } from 'vue';
+import { ref, computed, onMounted, watch, onUnmounted, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import Pagination from '@/shared/pagination.vue';
 import axios from 'axios';
@@ -239,6 +239,20 @@ const saveForm = async () => {
 
 // ── Drawer historial de mediciones / facturas ─────────────────────────────────
 const drawerOpen = ref(false);
+let historyTrigger: HTMLElement | null = null;
+let historyBodyOverflow = '';
+watch(drawerOpen, async open => {
+  if (open) {
+    historyBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    await nextTick();
+    document.querySelector<HTMLElement>('.drawer [aria-label="Cerrar historial"]')?.focus();
+  } else {
+    document.body.style.overflow = historyBodyOverflow;
+    historyTrigger?.focus();
+  }
+});
+onUnmounted(() => { if (drawerOpen.value) document.body.style.overflow = historyBodyOverflow; });
 const drawerView = ref<'meters' | 'invoices'>('meters');
 const historyError = ref('');
 const drawerPerson = ref<IPerson | null>(null);
@@ -251,6 +265,7 @@ const loadingInvoices = ref(false);
 const updatingInvoiceId = ref<number | null>(null);
 
 const openDrawer = async (person: IPerson) => {
+  historyTrigger = document.activeElement as HTMLElement;
   drawerView.value = 'meters';
   historyError.value = '';
   drawerPerson.value = person;
@@ -662,6 +677,7 @@ const downloadQr = () => {
     </div>
 
     <!-- Drawer: mediciones / facturas -->
+    <Teleport to="body">
     <transition name="drawer">
       <div v-if="drawerOpen" class="drawer-overlay" @click.self="closeDrawer">
         <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="subscriber-history-title" @keydown.esc="closeDrawer">
@@ -790,6 +806,8 @@ const downloadQr = () => {
         </aside>
       </div>
     </transition>
+
+    </Teleport>
 
     <!-- QR Modal -->
     <div v-if="showQrModal" class="modal-overlay" @click.self="closeQrModal">
@@ -1641,7 +1659,7 @@ $shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.35);
-  z-index: 3000;
+  z-index: 10010;
   display: flex;
   justify-content: flex-end;
   backdrop-filter: blur(2px);
