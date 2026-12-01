@@ -75,3 +75,11 @@ La versión `3f0f372` consulta el comprobante directamente en la API oficial de 
 Validación previa: 261 pruebas del servidor, 301 del cliente y ambas compilaciones aprobadas. Respaldo de base y Compose en `/opt/watsolution/releases/20261130-bold-3f0f372/`. Sin migraciones de esquema.
 
 Verificación en producción: el proveedor confirmó la referencia de la factura 30 como aprobada por $5.500. Dos consultas autenticadas consecutivas devolvieron `APPROVED / PAID`; la base conserva un único evento `PAGO_FACTURA` para `FAC-30`. Se cerró la sesión de verificación. Corresponde al pago de prueba realizado por el usuario; no se inició un cobro adicional.
+
+## Avisos de WhatsApp al registrar usuarios
+
+Versión `55d9189`: el registro valida y normaliza el teléfono y habilita los avisos dentro de la misma transacción que crea usuario, dirección y suscriptor. Los celulares colombianos de diez dígitos reciben el prefijo 57; se rechazan números inválidos o vinculados a otra cuenta. El formulario informa que se habilitan avisos y que pueden cancelarse con BAJA. La fuente administrativa queda identificada como `admin-registration-v1`, con aceptación desde el momento de la operación, sin retroactividad ni desafío de verificación. Esta vinculación administrativa no requiere renovarse cada 90 días.
+
+El mantenimiento explícito `server/integration/enroll-registered-whatsapp.cjs --apply` habilita los registros existentes con número válido y cuenta asociada; informa números compartidos, inválidos o cuentas ambiguas sin modificarlos. No activa cuentas de acceso inactivas ni reenvía eventos históricos. Respaldo de base y Compose: `/opt/watsolution/releases/20261130-enroll-55d9189/`. Sin migraciones de esquema. Validación previa: 271 pruebas del backend, 301 del frontend y ambas compilaciones aprobadas.
+
+Resultado en producción: se habilitó el suscriptor 23; los otros 16 registros tienen teléfono inválido o vacío. La creación real de un suscriptor dentro de una transacción de prueba confirmó la inscripción automática y luego se revirtió. La cuenta 23 conserva avisos activos. No se enviaron mensajes sintéticos ni se reabrió la factura ya pagada.
