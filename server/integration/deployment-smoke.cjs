@@ -12,6 +12,8 @@ const { User } = require('../dist/domain/user.entity');
 const { Testimonial } = require('../dist/domain/testimonial.entity');
 const { AdminStatsService } = require('../dist/service/admin-stats.service');
 const { BoldService } = require('../dist/service/bold.service');
+const { AddressService } = require('../dist/service/address.service');
+const { AddressGeocodingService } = require('../dist/service/address-geocoding.service');
 const { PersonService } = require('../dist/service/person.service');
 (async () => {
   assert.equal(new URL(process.env.DATABASE_URL).pathname, '/ws_release_20261130');
@@ -29,7 +31,7 @@ const { PersonService } = require('../dist/service/person.service');
     const people = manager.getRepository(Person);
     const invoices = manager.getRepository(Invoice);
     const now = Date.now();
-    const person = await new PersonService(people).createWithAccount({
+    const person = await new PersonService(people, new AddressService(manager.getRepository(Address), new AddressGeocodingService())).createWithAccount({
       fullName: 'Release smoke', documentNumber: `RELEASE-${now}`, phone: '0000000000',
       email: `release-${now}@example.test`, neighborhood: 'Juanoy Alto', street: 'Carrera 45', houseNumber: '20-71',
       city: 'Pasto', countryCode: 'CO', country: 'Colombia', stateCode: 'NAR', state: 'Nariño',

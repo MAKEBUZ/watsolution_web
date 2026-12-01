@@ -21,10 +21,10 @@ const relations = {
 export class PersonService {
   logger = new Logger('PersonService');
 
-  constructor(@InjectRepository(Person) private personRepository: Repository<Person>) {}
+  constructor(@InjectRepository(Person) private personRepository: Repository<Person>, private readonly addresses: AddressService) {}
 
   async createWithAccount(dto: CreatePersonWithAccountDTO, creator: string): Promise<PersonDTO> {
-    AddressService.validateCoordinates(dto);
+    dto = await this.addresses.prepareLocation(dto);
     const login = dto.email.trim().toLowerCase();
     const password = await encodePassword(randomBytes(48).toString('base64url'));
     try {

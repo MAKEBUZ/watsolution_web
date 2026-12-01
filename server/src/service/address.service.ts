@@ -4,13 +4,21 @@ import { FindManyOptions, FindOneOptions, Repository } from 'typeorm';
 import { Address } from '../domain/address.entity';
 import { AddressDTO } from '../service/dto/address.dto';
 import { AddressMapper } from '../service/mapper/address.mapper';
+import { AddressGeocodingService } from './address-geocoding.service';
 import { matchingId } from '../security/entity-input';
 
 @Injectable()
 export class AddressService {
   logger = new Logger('AddressService');
 
-  constructor(@InjectRepository(Address) private addressRepository: Repository<Address>) {}
+  constructor(@InjectRepository(Address) private addressRepository: Repository<Address>, private readonly geocoding: AddressGeocodingService) {}
+
+  async prepareLocation<T extends AddressDTO>(address: T): Promise<T> {
+    AddressService.validateCoordinates(address);
+    if (address.latitude != null && address.longitude != null) return address;
+    const { latitude, longitude, locationAccuracy } = await this.geocoding.locate(address);
+    return { ...address, latitude, longitude, locationAccuracy };
+  }
 
   static validateCoordinates(address: Pick<AddressDTO, 'latitude' | 'longitude'>) {
     const { latitude, longitude } = address;
@@ -46,7 +54,7 @@ export class AddressService {
   }
 
   async save(addressDTO: AddressDTO, creator?: string): Promise<AddressDTO | undefined> {
-    AddressService.validateCoordinates(addressDTO);
+    addressDTO = await this.prepareLocation(addressDTO);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (creator) {
       if (!entity.createdBy) {
@@ -62,6 +70,7 @@ export class AddressService {
     AddressService.validateCoordinates(addressDTO);
     const id = matchingId(addressDTO);
     if (!(await this.addressRepository.existsBy({ id }))) throw new HttpException('Record not found', HttpStatus.NOT_FOUND);
+    addressDTO = await this.prepareLocation(addressDTO);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (updater) {
       entity.lastModifiedBy = updater;

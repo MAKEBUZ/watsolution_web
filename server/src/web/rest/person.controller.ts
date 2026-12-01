@@ -104,7 +104,7 @@ export class PersonController {
     matchingId(personDTO);
     // If address data is embedded, persist it first so the FK is correct
     if (personDTO.address?.id) {
-      await this.addressService.update(personDTO.address, req.user?.login);
+      personDTO.address = await this.addressService.update(personDTO.address, req.user?.login);
     } else if (personDTO.address && !personDTO.address.id) {
       const savedAddress = await this.addressService.save(personDTO.address, req.user?.login);
       personDTO.address = savedAddress;
@@ -122,7 +122,7 @@ export class PersonController {
   async putId(@Req() req: Request, @Body() personDTO: PersonDTO, @Param('id') id: string): Promise<PersonDTO> {
     personDTO.id = matchingId(personDTO, id);
     if (personDTO.address?.id) {
-      await this.addressService.update(personDTO.address, req.user?.login);
+      personDTO.address = await this.addressService.update(personDTO.address, req.user?.login);
     } else if (personDTO.address && !personDTO.address.id) {
       const savedAddress = await this.addressService.save(personDTO.address, req.user?.login);
       personDTO.address = savedAddress;
