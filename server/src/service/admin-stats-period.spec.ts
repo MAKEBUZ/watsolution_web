@@ -25,3 +25,12 @@ it('uses the Colombia month when UTC has already crossed midnight', async () => 
   try { const f = fixture(); await f.service.getStats(); expect(f.q.andWhere).toHaveBeenCalledWith('i.issue_date >= :from', { from: '2026-11-01' }); }
   finally { jest.useRealTimers(); }
 });
+
+it('includes paid invoices and consumption from every period in the accumulated view, including Bold test invoices', async () => {
+  const f = fixture();
+  const result = await f.service.getStats('all');
+  expect(result.monthlyRevenue).toBe(10500);
+  expect(f.q.where).toHaveBeenCalledWith('i.status = :status', { status: 'PAID' });
+  expect(f.q.where).toHaveBeenCalledWith('m.status != :cancelled', { cancelled: 'CANCELLED' });
+  expect(f.q.andWhere).not.toHaveBeenCalled();
+});

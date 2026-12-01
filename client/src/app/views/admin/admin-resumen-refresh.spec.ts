@@ -15,6 +15,8 @@ it('refreshes values automatically, preserves the selected month and stops after
   await flushPromises(); expect(wrapper.get('.stat-value').text()).toBe('17');
   users = 18; await vi.advanceTimersByTimeAsync(30000); await flushPromises(); expect(wrapper.get('.stat-value').text()).toBe('18');
   await wrapper.findAll('button').find(b => b.text() === 'Filtros')!.trigger('click');
+  expect(axios.get).toHaveBeenCalledWith('api/admin/stats', { params: { month: 'all' } });
+  await wrapper.get('select[aria-label="Alcance del resumen"]').setValue('month'); await flushPromises();
   await wrapper.get('input[type=month]').setValue('2026-11'); await flushPromises();
   expect(axios.get).toHaveBeenCalledWith('api/admin/stats', { params: { month: '2026-11' } });
   expect(wrapper.text()).toContain('noviembre de 2026');

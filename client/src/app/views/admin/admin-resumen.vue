@@ -43,7 +43,8 @@ const handleResize = () => {
 
 const dateParts = new Intl.DateTimeFormat('en', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
 const selectedMonth = ref(`${dateParts.find(p => p.type === 'year')!.value}-${dateParts.find(p => p.type === 'month')!.value}`);
-const periodLabel = computed(() => new Date(`${selectedMonth.value}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' }));
+const periodLabel = computed(() => scope.value === 'all' ? 'Todo el historial' : new Date(`${selectedMonth.value}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' }));
+const scope = ref('all');
 const refreshing = ref(false);
 const statsError = ref('');
 const filtersOpen = ref(false);
@@ -82,13 +83,13 @@ const stats = ref<Stat[]>([
     raw: 0,
   },
   {
-    label: 'Recaudo Mensual',
+    label: 'Recaudo Total',
     value: '–',
     icon: 'dollar-sign',
     color: '#10b981',
     trend: '',
     isPositive: true,
-    description: 'Facturas pagadas del período seleccionado',
+    description: 'Total de facturas pagadas registradas',
     raw: 0,
   },
   {
@@ -98,15 +99,18 @@ const stats = ref<Stat[]>([
     color: '#0ea5e9',
     trend: '',
     isPositive: true,
-    description: 'Consumo facturado del período seleccionado',
+    description: 'Consumo facturado acumulado',
     raw: 0,
   },
 ]);
 
 async function loadStats() {
   try {
-    const { data } = await axios.get('api/admin/stats', { params: { month: selectedMonth.value } });
+    const { data } = await axios.get('api/admin/stats', { params: { month: scope.value === 'all' ? 'all' : selectedMonth.value } });
     if (disposed) return;
+    stats.value[1].label = scope.value === 'all' ? 'Recaudo Total' : 'Recaudo Mensual';
+    stats.value[1].description = scope.value === 'all' ? 'Total de facturas pagadas registradas' : 'Facturas pagadas del período seleccionado';
+    stats.value[2].description = scope.value === 'all' ? 'Consumo facturado acumulado' : 'Consumo facturado del período seleccionado';
     stats.value[0].value = data.activeUsers.toLocaleString('es-CO');
     stats.value[0].raw = data.activeUsers;
 
@@ -128,7 +132,7 @@ let revenueChart: Chart | null = null;
 
 async function loadCharts() {
   try {
-    const { data } = await axios.get('api/admin/dashboard', { params: { month: selectedMonth.value } });
+    const { data } = await axios.get('api/admin/dashboard', { params: { month: scope.value === 'all' ? 'all' : selectedMonth.value } });
     if (disposed) return;
     const labels = data.consumptionTrend.map((p: any) => p.month);
     const consumptionValues = data.consumptionTrend.map((p: any) => p.value);
@@ -224,8 +228,8 @@ async function downloadReport() {
   exportError.value = '';
   try {
     const [{ data: summary }, { data: history }, { jsPDF }, { default: autoTable }] = await Promise.all([
-      axios.get('api/admin/stats', { params: { month: selectedMonth.value } }),
-      axios.get('api/admin/dashboard', { params: { month: selectedMonth.value } }),
+      axios.get('api/admin/stats', { params: { month: scope.value === 'all' ? 'all' : selectedMonth.value } }),
+      axios.get('api/admin/dashboard', { params: { month: scope.value === 'all' ? 'all' : selectedMonth.value } }),
       import('jspdf'),
       import('jspdf-autotable'),
     ]);
@@ -233,15 +237,15 @@ async function downloadReport() {
     doc.setFontSize(22);
     doc.text('WatSolution', 16, 24);
     doc.setFontSize(12);
-    doc.text('Reporte administrativo', 16, 34);
+    doc.text('Reporte administrativo — ' + periodLabel.value, 16, 34);
     doc.text(new Date().toLocaleString('es-CO'), 16, 42);
     autoTable(doc, {
       startY: 52,
       head: [['Indicador', 'Valor']],
       body: [
         ['Usuarios activos', String(summary.activeUsers)],
-        ['Recaudo mensual (COP)', Number(summary.monthlyRevenue).toLocaleString('es-CO')],
-        ['Consumo facturado del mes (m³)', String(summary.totalConsumption)],
+        [scope.value === 'all' ? 'Recaudo total (COP)' : 'Recaudo mensual (COP)', Number(summary.monthlyRevenue).toLocaleString('es-CO')],
+        [scope.value === 'all' ? 'Consumo facturado acumulado (m³)' : 'Consumo facturado del mes (m³)', String(summary.totalConsumption)],
       ],
       headStyles: { fillColor: [23, 107, 97] },
     });
@@ -327,7 +331,8 @@ async function downloadReport() {
             </div>
             <div class="header-actions">
               <button class="btn btn--outline" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen"><font-awesome-icon icon="filter" :size="18" /> Filtros</button>
-              <label v-if="filtersOpen">Mes <input v-model="selectedMonth" type="month" :disabled="refreshing" aria-label="Mes del resumen" @change="refreshDashboard" /></label>
+              <label v-if="filtersOpen">Período <select v-model="scope" :disabled="refreshing" aria-label="Alcance del resumen" @change="refreshDashboard"><option value="all">Todo el historial</option><option value="month">Un mes</option></select></label>
+              <label v-if="filtersOpen && scope === 'month'">Mes <input v-model="selectedMonth" type="month" :disabled="refreshing" aria-label="Mes del resumen" @change="refreshDashboard" /></label>
               <button class="btn btn--outline" :disabled="refreshing" @click="refreshDashboard">{{ refreshing ? 'Actualizando…' : 'Actualizar' }}</button>
               <p v-if="exportError" role="alert">{{ exportError }}</p>
               <button class="btn btn--primary" :disabled="exporting" @click="downloadReport">

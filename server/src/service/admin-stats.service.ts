@@ -71,24 +71,19 @@ export class AdminStatsService {
   }
 
   async getStats(month?: string): Promise<AdminStatsDTO> {
-    const { from, to } = this.period(month);
+    const period = month === 'all' ? null : this.period(month);
     const activeUsers = await this.personRepository.count({ where: { status: PersonStatus.ACTIVE } });
-
-    const revenueResult = await this.invoiceRepository
-      .createQueryBuilder('i')
+    const revenueQuery = this.invoiceRepository.createQueryBuilder('i')
       .select('SUM(i.amount_due)', 'total')
-      .where('i.status = :status', { status: InvoiceStatus.PAID })
-      .andWhere('i.issue_date >= :from', { from })
-      .andWhere('i.issue_date < :to', { to })
-      .getRawOne();
-
-    const consumptionResult = await this.invoiceRepository
-      .createQueryBuilder('m')
+      .where('i.status = :status', { status: InvoiceStatus.PAID });
+    const consumptionQuery = this.invoiceRepository.createQueryBuilder('m')
       .select('SUM(m.consumptionM3)', 'total')
-      .where('m.issue_date >= :from', { from })
-      .andWhere('m.issue_date < :to', { to })
-      .andWhere('m.status != :cancelled', { cancelled: InvoiceStatus.CANCELLED })
-      .getRawOne();
+      .where('m.status != :cancelled', { cancelled: InvoiceStatus.CANCELLED });
+    if (period) {
+      revenueQuery.andWhere('i.issue_date >= :from', { from: period.from }).andWhere('i.issue_date < :to', { to: period.to });
+      consumptionQuery.andWhere('m.issue_date >= :from', { from: period.from }).andWhere('m.issue_date < :to', { to: period.to });
+    }
+    const [revenueResult, consumptionResult] = await Promise.all([revenueQuery.getRawOne(), consumptionQuery.getRawOne()]);
 
     return {
       activeUsers,
@@ -99,7 +94,7 @@ export class AdminStatsService {
 
   async getChartData(month?: string): Promise<DashboardChartDataDTO> {
     const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const period = this.period(month);
+    const period = this.period(month === 'all' ? undefined : month);
     const consumptionTrend: MonthlyDataPointDTO[] = [];
     const monthlyRevenue: MonthlyDataPointDTO[] = [];
 
