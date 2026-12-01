@@ -12,7 +12,7 @@ let config = defineConfig({
   worker: { format: 'es' },
   plugins: [vue(), swaggerAssets()],
   root: fileURLToPath(new URL('./src/', import.meta.url)),
-  publicDir: isStandalone ? false : fileURLToPath(new URL('./../server/dist/static/public', import.meta.url)),
+  publicDir: fileURLToPath(new URL('./public', import.meta.url)),
   cacheDir: isStandalone
     ? fileURLToPath(new URL('./tmp/.vite-cache', import.meta.url))
     : fileURLToPath(new URL('./../tmp/.vite-cache', import.meta.url)),

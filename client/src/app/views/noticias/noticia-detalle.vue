@@ -75,8 +75,8 @@ h1 {
 }
 img {
   width: 100%;
-  max-height: 460px;
-  object-fit: cover;
+  height: auto;
+  object-fit: contain;
   border-radius: 18px;
 }
 .summary {

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { Newspaper, LoaderCircle, Wrench, Building2, TriangleAlert, ArrowUpRight } from 'lucide-vue-next';
 import axios from 'axios';
+import Pagination from '@/shared/pagination.vue';
+const page = ref(0);
+const pageSize = 10;
 import { formatNewsDate as formatDate } from '@/shared/news-date';
 import type { INoticia } from '@/shared/model/noticia.model';
 
@@ -38,6 +41,8 @@ const filtered = computed(() =>
   ),
 );
 
+const visibleNews = computed(() => filtered.value.slice(page.value * pageSize, (page.value + 1) * pageSize));
+watch([searchQuery, selectedCategory], () => { page.value = 0; });
 const categoryLabel = (cat?: string | null) => {
   const map: Record<string, string> = { OPERATIVO: 'Operativo', INSTITUCIONAL: 'Institucional', URGENTE: 'Urgente' };
   return map[cat ?? ''] ?? cat ?? '';
@@ -132,7 +137,7 @@ const categoryColor = (cat?: string | null) => {
           </button>
         </div>
 
-        <article v-for="item in filtered" :key="item.id" class="cn-card">
+        <article v-for="item in visibleNews" :key="item.id" class="cn-card">
           <router-link :to="'/noticias/' + item.id" class="cn-card__img" :aria-label="'Leer: ' + item.title">
             <img v-if="item.imageUrl" :src="item.imageUrl" :alt="item.title" loading="lazy" />
             <div v-else class="cn-card__placeholder">
@@ -167,12 +172,14 @@ const categoryColor = (cat?: string | null) => {
             <router-link class="news-read" :to="'/noticias/' + item.id">Leer noticia <ArrowUpRight :size="16" /></router-link>
           </div>
         </article>
+        <Pagination class="cn-pagination" v-if="filtered.length" :page="page" :total="filtered.length" :size="pageSize" :busy="isFetching" @change="page = $event" />
       </main>
     </div>
   </div>
 </template>
 
 <style scoped>
+.cn-pagination { grid-column: 1 / -1; }
 .cn-card__placeholder {
   display: grid;
   place-items: center;

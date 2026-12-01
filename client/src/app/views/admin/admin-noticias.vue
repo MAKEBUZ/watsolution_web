@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAccountStore } from '@/shared/config/store/account-store';
 import axios from 'axios';
+import Pagination from '@/shared/pagination.vue';
+const page = ref(0);
+const pageSize = 10;
+const total = ref(0);
+const loadingNews = ref(false);
+let requestVersion = 0;
 import { formatNewsDate as formatDate } from '@/shared/news-date';
 import type { INoticia } from '@/shared/model/noticia.model';
 
@@ -69,19 +75,22 @@ const emptyForm = (): Partial<INoticia> => ({
 
 const form = ref(emptyForm());
 
-const filteredNews = computed(() => {
-  const q = searchQuery.value.toLowerCase();
-  return news.value.filter(n => (n.title ?? '').toLowerCase().includes(q));
-});
-
+const filteredNews = computed(() => news.value);
 const loadNoticias = async () => {
+  const version = ++requestVersion;
+  loadingNews.value = true;
   try {
-    const res = await axios.get('api/noticias');
+    const res = await axios.get('api/noticias', { params: { page: page.value, size: pageSize, sort: 'publishDate,DESC', search: searchQuery.value } });
+    if (version !== requestVersion) return;
     news.value = res.data;
+    total.value = Number(res.headers['x-total-count'] ?? res.data.length);
+    if (page.value > 0 && !res.data.length) { page.value--; await loadNoticias(); }
   } catch {
-    newsError.value = 'No se pudieron cargar las noticias.';
-  }
+    if (version === requestVersion) newsError.value = 'No se pudieron cargar las noticias.';
+  } finally { if (version === requestVersion) loadingNews.value = false; }
 };
+watch(searchQuery, () => { page.value = 0; void loadNoticias(); });
+function changePage(value: number) { page.value = value; void loadNoticias(); }
 
 const openModal = () => {
   form.value = emptyForm();
@@ -199,7 +208,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="filteredNews.length === 0" class="empty-state">No hay noticias publicadas aún.</div>
+          <div v-if="!loadingNews && filteredNews.length === 0" class="empty-state">No hay noticias publicadas aún.</div>
 
           <div class="mgmt-table-wrapper" v-else>
             <table class="mgmt-table">
@@ -240,6 +249,7 @@ onMounted(() => {
               </tbody>
             </table>
           </div>
+          <Pagination :page="page" :total="total" :size="pageSize" :busy="loadingNews" @change="changePage" />
         </div>
       </div>
     </main>

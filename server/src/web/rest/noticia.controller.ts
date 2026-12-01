@@ -1,3 +1,4 @@
+import { ILike } from 'typeorm';
 import { allowedSortFields } from '../../domain/base/allowed-sort-fields';
 import { matchingId } from '../../security/entity-input';
 import {
@@ -39,6 +40,7 @@ export class NoticiaController {
   async getAll(@Req() req: Request): Promise<NoticiaDTO[]> {
     const pageRequest: PageRequest = new PageRequest(req.query.page, req.query.size, req.query.sort ?? 'id,ASC', allowedSortFields.noticia);
     const [results, count] = await this.noticiaService.findAndCount({
+      where: typeof req.query.search === 'string' && req.query.search.trim() ? { title: ILike('%' + req.query.search.trim() + '%') } : {},
       skip: +pageRequest.page * pageRequest.size,
       take: +pageRequest.size,
       order: pageRequest.sort.asOrder(),
