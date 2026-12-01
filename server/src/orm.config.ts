@@ -1,3 +1,4 @@
+import { CensusOptionalIdentity1796083200000 } from './migrations/1796083200000-CensusOptionalIdentity';
 import { AddressRegion1794441600000 } from './migrations/1794441600000-AddressRegion';
 import { AddressLocationAccuracy1793836800000 } from './migrations/1793836800000-AddressLocationAccuracy';
 import { AddressCoordinates1793750400000 } from './migrations/1793750400000-AddressCoordinates';
@@ -114,6 +115,7 @@ function ormConfig(): TypeOrmModuleOptions {
       // jhipster-needle-add-entity-to-ormconfig-entities - JHipster will add code here, do not remove
     ],
     migrations: [
+      CensusOptionalIdentity1796083200000,
       CreateTables1570200270081,
       SeedUsersRoles1570200490072,
       AddInvoiceRateFields1747000000000,

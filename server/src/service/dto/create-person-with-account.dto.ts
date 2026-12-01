@@ -22,11 +22,11 @@ export class CreatePersonWithAccountDTO extends AddressRegionDTO {
   @MaxLength(50)
   phone: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsEmail()
-  @ApiProperty({ description: 'Email – also used as login username' })
+  @ApiProperty({ description: 'Optional email; identification is used as login when omitted', required: false })
   @MaxLength(254)
-  email: string;
+  email?: string;
 
   @ApiProperty({ description: 'Subscriber number', required: false })
   @IsOptional()

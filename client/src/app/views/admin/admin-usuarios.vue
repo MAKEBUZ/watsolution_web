@@ -209,7 +209,7 @@ const saveForm = async () => {
         fullName: formData.value.fullName,
         documentNumber: formData.value.documentNumber,
         phone: formData.value.phone,
-        email: formData.value.email,
+        email: formData.value.email?.trim() || undefined,
         subscriberNumber: formData.value.subscriberNumber,
         stratum: formData.value.stratum ?? 1,
         neighborhood: formData.value.address?.neighborhood,
@@ -625,10 +625,10 @@ const downloadQr = () => {
           <div class="form-row">
             <div class="form-field">
               <label class="form-label">
-                Email *
-                <span v-if="!isEditing" class="form-hint">(será el nombre de usuario)</span>
+                Email (opcional)
+                <span v-if="!isEditing" class="form-hint">(sin correo, se ingresa con la identificación)</span>
               </label>
-              <input class="form-control" type="email" v-model="formData.email" placeholder="correo@ejemplo.com" required />
+              <input class="form-control" type="email" v-model="formData.email" placeholder="correo@ejemplo.com" />
             </div>
             <div class="form-field">
               <label class="form-label">

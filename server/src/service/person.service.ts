@@ -29,12 +29,13 @@ export class PersonService {
       throw new HttpException('Invalid document number', HttpStatus.BAD_REQUEST);
     }
     dto = await this.addresses.prepareLocation({ ...dto, documentNumber, phone: registrationPhone(dto.phone) });
-    const login = dto.email.trim().toLowerCase();
+    const email = dto.email?.trim().toLowerCase() || null;
+    const login = email || documentNumber;
     const password = await encodePassword(documentNumber);
     try {
       return await this.personRepository.manager.transaction('SERIALIZABLE', async manager => {
         const users = manager.getRepository(User);
-        if (await users.exists({ where: [{ login }, { email: login }] })) {
+        if (await users.exists({ where: email ? [{ login }, { email }] : { login } })) {
           throw new HttpException('Account already exists', HttpStatus.BAD_REQUEST);
         }
         const audit = { createdBy: creator, lastModifiedBy: creator };
@@ -44,7 +45,7 @@ export class PersonService {
         });
         const user = await users.save({
           login,
-          email: login,
+          email,
           password,
           firstName: dto.fullName,
           activated: true,
@@ -53,7 +54,7 @@ export class PersonService {
         });
         const person = await manager.getRepository(Person).save({
           ...pickFields<Person>(dto, ['fullName', 'documentNumber', 'phone', 'subscriberNumber']),
-          email: login,
+          email,
           stratum: dto.stratum ?? 1,
           status: PersonStatus.ACTIVE,
           createdAt: new Date(),

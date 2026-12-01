@@ -16,7 +16,7 @@ export class Person extends BaseEntity {
   @Column({ name: 'full_name' })
   fullName: string;
 
-  @Column({ name: 'document_number', unique: true })
+  @Column({ name: 'document_number', unique: true, nullable: true })
   documentNumber: string;
 
   @Column({ name: 'phone', nullable: true })
