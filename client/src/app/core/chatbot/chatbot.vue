@@ -13,6 +13,8 @@ const isAdmin = computed(() => accountStore.account?.authorities?.includes('ROLE
 const open = ref(false);
 const input = ref('');
 const loading = ref(false);
+const answered = ref(false);
+const inputEl = ref<HTMLTextAreaElement | null>(null);
 const messagesEl = ref<HTMLElement | null>(null);
 
 type Msg = { role: 'user' | 'bot'; text: string };
@@ -34,6 +36,7 @@ const resetConversation = () => {
   messages.value = [];
   input.value = '';
   loading.value = false;
+  answered.value = false;
   open.value = false;
 };
 
@@ -65,9 +68,18 @@ const scrollBottom = async () => {
   if (messagesEl.value) messagesEl.value.scrollTop = messagesEl.value.scrollHeight;
 };
 
+const askAgain = async () => {
+  if (loading.value || hidden.value) return;
+  messages.value = [{ role: 'bot', text: welcomeMsg.value }];
+  input.value = '';
+  answered.value = false;
+  await nextTick();
+  inputEl.value?.focus();
+};
+
 const send = async () => {
   const text = input.value.trim();
-  if (!text || loading.value || hidden.value) return;
+  if (!text || loading.value || answered.value || hidden.value) return;
   const started = generation;
   const controller = new AbortController();
   pendingRequest = controller;
@@ -86,6 +98,7 @@ const send = async () => {
   } finally {
     if (started === generation) {
       pendingRequest = undefined;
+      answered.value = true;
       loading.value = false;
       await scrollBottom();
     }
@@ -155,9 +168,14 @@ const onKeydown = (e: KeyboardEvent) => {
           {{ suggestion }}
         </button>
       </div>
-      <div class="cb-input-row">
+      <div v-if="answered" class="cb-input-row">
+        <button type="button" class="cb-ask-again" @click="askAgain">Volver a preguntar</button>
+      </div>
+      <div v-else class="cb-input-row">
         <textarea
+          ref="inputEl"
           v-model="input"
+          :disabled="loading"
           class="cb-input"
           aria-label="Tu pregunta para el asistente"
           placeholder="Escribe tu pregunta..."
@@ -191,6 +209,20 @@ const onKeydown = (e: KeyboardEvent) => {
 </template>
 
 <style scoped>
+.cb-ask-again {
+  width: 100%;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #176b61;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.cb-ask-again:focus-visible {
+  outline: 3px solid #007ab8;
+  outline-offset: 3px;
+}
 .cb-panel {
   width: min(400px, calc(100vw - 32px)) !important;
   max-height: min(620px, calc(100dvh - 120px)) !important;

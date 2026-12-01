@@ -34,6 +34,7 @@ describe('Chat session isolation (T-007 / WS-006)', () => {
 
   it('clears messages, draft and panel on account change', async () => {
     await openChat(); await send('Dato privado A');
+    await wrapper.get('.cb-ask-again').trigger('click');
     await wrapper.get('textarea').setValue('Borrador privado');
     await changeAccount();
     expect(wrapper.find('.cb-panel').exists()).toBe(false);
@@ -97,4 +98,39 @@ describe('Chat session isolation (T-007 / WS-006)', () => {
     expect(wrapper.text()).toContain('Consulta A');
     expect(wrapper.text()).toContain('Respuesta privada A');
   });
+  it('requires a fresh question after each answer, including after closing and reopening', async () => {
+    await openChat(); await send('Primera consulta');
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    expect(wrapper.get('.cb-ask-again').text()).toBe('Volver a preguntar');
+    await openChat(); await openChat();
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    await wrapper.get('.cb-ask-again').trigger('click');
+    expect(wrapper.text()).not.toContain('Primera consulta');
+    expect(wrapper.find('.cb-suggestions').exists()).toBe(true);
+    await send('Segunda consulta');
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][1]).toEqual({ message: 'Segunda consulta' });
+    expect(wrapper.find('textarea').exists()).toBe(false);
+  });
+
+  it('offers a new question after a failed request', async () => {
+    post.mockRejectedValueOnce(new Error('Unavailable'));
+    await openChat(); await send('Consulta');
+    expect(wrapper.text()).toContain('Ocurrió un error');
+    expect(wrapper.find('textarea').exists()).toBe(false);
+    await wrapper.get('.cb-ask-again').trigger('click');
+    await send('Reintento');
+    expect(wrapper.text()).toContain('Respuesta privada A');
+  });
+
+  it('blocks extra text and duplicate submissions while waiting for an answer', async () => {
+    post.mockImplementationOnce(() => new Promise(() => {}));
+    await openChat(); await send('Consulta');
+    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined();
+    expect(wrapper.get('.cb-send').attributes('disabled')).toBeDefined();
+    expect(wrapper.find('.cb-ask-again').exists()).toBe(false);
+    await wrapper.get('textarea').trigger('keydown', { key: 'Enter' });
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
 });
