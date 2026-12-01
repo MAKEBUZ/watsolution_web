@@ -16,24 +16,16 @@ async function select(readings: any[] = []) {
   await vi.advanceTimersByTimeAsync(310); await flushPromises();
   await wrapper.get('.search-dropdown-item').trigger('click'); await flushPromises();
 }
-it('saves an explicit initial reading without billing, then uses it as the baseline', async () => {
+it('generates the first invoice directly without requiring a previous reading', async () => {
   await select();
-  expect(wrapper.get('.billing-actions button').text()).toContain('Guardar lectura inicial');
-  expect(wrapper.find('.preview-content').exists()).toBe(false);
+  expect(wrapper.get('.billing-actions button').text()).toContain('Generar Factura');
+  expect(wrapper.find('.preview-content').exists()).toBe(true);
   await wrapper.get('input[type=date]').setValue('2026-11-01');
-  await wrapper.get('input[type=number]').setValue('0');
-  vi.mocked(axios.post).mockResolvedValueOnce({ data: { meterId: 99, waterMeasure: 0, readingDate: '2026-11-01' } });
+  await wrapper.get('input[type=number]').setValue('350');
+  vi.mocked(axios.post).mockResolvedValueOnce({ data: { invoiceId: 10, amountDue: 5000 } });
   await wrapper.get('.billing-actions button').trigger('click'); await flushPromises();
-  expect(axios.post).toHaveBeenCalledWith('api/mobile/sync/push', expect.objectContaining({ previousMeterId: null, waterMeasure: 0 }));
-  expect(wrapper.text()).toContain('Lectura inicial guardada sin generar factura');
-  await wrapper.get('input[type=number]').setValue('1');
-  await wrapper.get('.billing-actions button').trigger('click'); await flushPromises();
+  expect(axios.post).toHaveBeenCalledWith('api/mobile/capture-billing', expect.objectContaining({ previousMeterId: null, waterMeasure: 350 }));
   expect(axios.post).toHaveBeenCalledTimes(1);
-  expect(wrapper.text()).toContain('debe ser posterior');
-  await wrapper.get('input[type=date]').setValue('2026-11-30');
-  vi.mocked(axios.post).mockResolvedValueOnce({ data: { invoiceId: 10 } });
-  await wrapper.get('.billing-actions button').trigger('click'); await flushPromises();
-  expect(axios.post).toHaveBeenLastCalledWith('api/mobile/capture-billing', expect.objectContaining({ previousMeterId: 99, waterMeasure: 1 }));
 });
 it('retries an uncertain initial reading with the same operation identifier', async () => {
   await select(); await wrapper.get('input[type=number]').setValue('12');

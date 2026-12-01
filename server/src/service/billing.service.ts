@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { DataSource, LessThan } from 'typeorm';
 import { Meter } from '../domain/meter.entity';
 import { Invoice } from '../domain/invoice.entity';
@@ -33,8 +33,7 @@ export class BillingService {
         { person: { id: dto.personId }, readingDate: LessThan(meter.readingDate) },
         { person: { id: dto.personId }, readingDate: meter.readingDate, id: LessThan(meter.id) },
       ], order: { readingDate: 'DESC', id: 'DESC' } });
-      if (!previous) throw new ConflictException('The initial reading has no billing baseline');
-      const consumption = (Math.round(Number(meter.waterMeasure) * 100) - Math.round(Number(previous.waterMeasure) * 100)) / 100;
+      const consumption = previous ? (Math.round(Number(meter.waterMeasure) * 100) - Math.round(Number(previous.waterMeasure) * 100)) / 100 : 0;
       const amount = calculateBill(consumption, dto.rate, dto.fixedCharge, dto.subsidy ?? 0, dto.surcharges ?? 0);
       const now = new Date();
       return invoices.save({ person: { id: dto.personId }, meter: { id: meter.id }, issueDate: now, dueDate: new Date(now.getTime() + 30 * 86400000), consumptionM3: consumption, amountDue: amount, ratePerM3: dto.rate, fixedCharge: dto.fixedCharge, subsidyPercent: dto.subsidy ?? 0, additionalCharges: dto.surcharges ?? 0, status: InvoiceStatus.PENDING, createdBy: actor, lastModifiedBy: actor, createdAt: now });

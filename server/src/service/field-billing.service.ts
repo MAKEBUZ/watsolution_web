@@ -118,10 +118,10 @@ export class FieldBillingService {
       }
       const meters = manager.getRepository(Meter);
       const previous = await meters.findOne({ where: { person: { id: person.id } }, order: { readingDate: 'DESC', id: 'DESC' } });
-      if (!previous || previous.id !== command.previousMeterId) throw new ConflictException('Previous reading changed or missing');
-      if (command.waterMeasure < Number(previous.waterMeasure) || command.readingDate < String(previous.readingDate).slice(0, 10))
+      if ((previous?.id ?? null) !== command.previousMeterId) throw new ConflictException('Previous reading changed or missing');
+      if (previous && (command.waterMeasure < Number(previous.waterMeasure) || command.readingDate < String(previous.readingDate).slice(0, 10)))
         throw new ConflictException('Reading requires review');
-      const consumption = (Math.round(command.waterMeasure * 100) - Math.round(Number(previous.waterMeasure) * 100)) / 100;
+      const consumption = previous ? (Math.round(command.waterMeasure * 100) - Math.round(Number(previous.waterMeasure) * 100)) / 100 : 0;
       const amountDue = calculateBill(consumption, prices.rate, prices.fixedCharge, prices.subsidy, prices.surcharges);
       const now = new Date();
       const meter = await meters.save({

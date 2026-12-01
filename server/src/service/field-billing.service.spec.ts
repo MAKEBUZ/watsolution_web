@@ -48,6 +48,19 @@ describe('Atomic field billing contract', () => {
     expect(f.invoices.save).toHaveBeenCalledTimes(1);
     await expect(f.service.capture(actor, { ...value, waterMeasure: 111 })).rejects.toThrow('Operation content changed');
   });
+  it('bills the fixed charge on a first reading without inventing consumption', async () => {
+    const f = fixture();
+    f.meters.findOne.mockResolvedValue(null);
+    const result = await f.service.capture({ id: 2, login: 'admin', authorities: ['ROLE_ADMIN'] } as any, { ...value, previousMeterId: null, waterMeasure: 350 });
+    expect(result.amountDue).toBe(5000);
+    expect(f.invoices.save).toHaveBeenCalledWith(expect.objectContaining({ consumptionM3: 0, fixedCharge: 5000 }));
+    expect(f.meters.save).toHaveBeenCalledWith(expect.objectContaining({ waterMeasure: 350 }));
+  });
+  it('still rejects a stale null baseline when another reading already exists', async () => {
+    const f = fixture();
+    await expect(f.service.capture({ id: 2, login: 'admin', authorities: ['ROLE_ADMIN'] } as any, { ...value, previousMeterId: null })).rejects.toThrow('Previous reading');
+    expect(f.invoices.save).not.toHaveBeenCalled();
+  });
   it('rejects an operator-supplied arbitrary tariff before any mutation', async () => {
     const f = fixture();
     await expect(f.service.capture({ id: 2, authorities: ['ROLE_OPERATOR'] } as any, value)).rejects.toThrow('Use the prepared tariff');
