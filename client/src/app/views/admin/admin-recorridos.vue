@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import axios from 'axios';
 import { MapPin, Route, Search, X, ChevronUp, ChevronDown } from 'lucide-vue-next';
 import AdminShell from '@/core/layout/admin-shell.vue';
 import RouteMap from '@/components/mapcn/route-map.vue';
 import Pagination from '@/shared/pagination.vue';
+import { coordinates, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
+const mapPeople = ref<SubscriberLocation[]>([]);
+let refreshTimer: ReturnType<typeof setInterval>;
+let disposed = false;
+let refreshing = false;
 const people = ref<any[]>([]),
   selected = ref<any[]>([]),
   search = ref(''),
@@ -22,13 +27,23 @@ const located = (p: any) => p.address?.latitude != null && p.address?.longitude 
 const address = (p: any) =>
   [p.address?.street, p.address?.houseNumber, p.address?.neighborhood, p.address?.city].filter(Boolean).join(', ');
 const markers = computed(() => {
-  const rows = plan.value
-    ? plan.value.stops.map((p: any) => ({ id: p.personId, name: p.name, longitude: p.coordinates[0], latitude: p.coordinates[1] }))
-    : [...people.value, ...selected.value]
-        .filter(located)
-        .map(p => ({ id: p.id, name: p.fullName, longitude: Number(p.address.longitude), latitude: Number(p.address.latitude) }));
-  return [...new Map(rows.map((p: any) => [p.id, p])).values()] as any[];
+  const rows = mapPeople.value.filter(p => coordinates(p.latitude, p.longitude))
+    .map(p => ({ id: p.id, name: p.fullName, longitude: Number(p.longitude), latitude: Number(p.latitude) }));
+  const order: number[] = plan.value?.stops.map((p: any) => p.personId) ?? [];
+  return [...rows.filter(p => order.includes(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+    ...rows.filter(p => !order.includes(p.id))];
 });
+async function loadMap() {
+  const { data } = await axios.get<SubscriberLocation[]>('/api/admin/subscriber-map');
+  if (!disposed) mapPeople.value = data;
+}
+async function refreshMap() {
+  if (document.hidden || disposed || refreshing) return;
+  refreshing = true;
+  try { await loadMap(); }
+  catch { if (!disposed) error.value = 'No se pudieron actualizar las ubicaciones. Intenta nuevamente.'; }
+  finally { refreshing = false; }
+}
 async function run(action: () => Promise<void>) {
   busy.value = true;
   error.value = '';
@@ -85,6 +100,7 @@ async function saveLocation(p: any) {
     selected.value = selected.value.map(row => (row.id === locating.value.id ? { ...row, address: { ...locating.value.address } } : row));
     plan.value = null;
     locating.value = null;
+    await loadMap();
   });
 }
 async function generate() {
@@ -92,7 +108,17 @@ async function generate() {
     plan.value = (await axios.post('api/admin/routes/plan', { personIds: selected.value.map(p => p.id) })).data;
   });
 }
-onMounted(load);
+onMounted(() => {
+  void load();
+  void refreshMap();
+  refreshTimer = setInterval(refreshMap, 30000);
+  window.addEventListener('focus', refreshMap);
+});
+onUnmounted(() => {
+  disposed = true;
+  clearInterval(refreshTimer);
+  window.removeEventListener('focus', refreshMap);
+});
 </script>
 <template>
   <AdminShell
@@ -136,6 +162,7 @@ onMounted(load);
         </section>
         <section class="map-section">
           <RouteMap :stops="markers" :line="plan?.geometry.coordinates ?? []" @error="error = $event" />
+          <p aria-live="polite">{{ markers.length }} de {{ mapPeople.length }} suscriptores en el mapa. La lista se muestra por páginas.</p>
           <p class="attribution">Mapa: mapcn / MapLibre · © OpenStreetMap · © CARTO. Direcciones: Nominatim. Recorridos: OSRM.</p>
           <div class="route-card">
             <h2>
