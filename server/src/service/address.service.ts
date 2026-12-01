@@ -4,6 +4,7 @@ import { FindManyOptions, FindOneOptions, Repository } from 'typeorm';
 import { Address } from '../domain/address.entity';
 import { AddressDTO } from '../service/dto/address.dto';
 import { AddressMapper } from '../service/mapper/address.mapper';
+import { matchingId } from '../security/entity-input';
 
 @Injectable()
 export class AddressService {
@@ -11,7 +12,7 @@ export class AddressService {
 
   constructor(@InjectRepository(Address) private addressRepository: Repository<Address>) {}
 
-  private validateCoordinates(address: AddressDTO) {
+  static validateCoordinates(address: Pick<AddressDTO, 'latitude' | 'longitude'>) {
     const { latitude, longitude } = address;
     if (latitude == null && longitude == null) return;
     if (latitude == null || longitude == null ||
@@ -45,7 +46,7 @@ export class AddressService {
   }
 
   async save(addressDTO: AddressDTO, creator?: string): Promise<AddressDTO | undefined> {
-    this.validateCoordinates(addressDTO);
+    AddressService.validateCoordinates(addressDTO);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (creator) {
       if (!entity.createdBy) {
@@ -58,7 +59,9 @@ export class AddressService {
   }
 
   async update(addressDTO: AddressDTO, updater?: string): Promise<AddressDTO | undefined> {
-    this.validateCoordinates(addressDTO);
+    AddressService.validateCoordinates(addressDTO);
+    const id = matchingId(addressDTO);
+    if (!(await this.addressRepository.existsBy({ id }))) throw new HttpException('Record not found', HttpStatus.NOT_FOUND);
     const entity = AddressMapper.fromDTOtoEntity(addressDTO);
     if (updater) {
       entity.lastModifiedBy = updater;

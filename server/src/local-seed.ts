@@ -1,3 +1,6 @@
+import { FieldSecurity1792796400000 } from './migrations/1792796400000-FieldSecurity';
+import { WhatsappAccounts1792819200000 } from './migrations/1792819200000-WhatsappAccounts';
+import { AdminExperience1792882800000 } from './migrations/1792882800000-AdminExperience';
 import { AddressRegion1794441600000 } from './migrations/1794441600000-AddressRegion';
 import { AddressLocationAccuracy1793836800000 } from './migrations/1793836800000-AddressLocationAccuracy';
 import { AddressCoordinates1793750400000 } from './migrations/1793750400000-AddressCoordinates';
@@ -32,7 +35,7 @@ async function seed() {
     const [{ marker }] = await db.query("SELECT to_regclass('public.local_seed') AS marker");
     if (marker) {
       const runner = db.createQueryRunner();
-      try { await new AddressCoordinates1793750400000().up(runner); await new AddressLocationAccuracy1793836800000().up(runner); await new AddressRegion1794441600000().up(runner); } finally { await runner.release(); }
+      try { await new FieldSecurity1792796400000().up(runner); await new WhatsappAccounts1792819200000().up(runner); await new AdminExperience1792882800000().up(runner); await new AddressCoordinates1793750400000().up(runner); await new AddressLocationAccuracy1793836800000().up(runner); await new AddressRegion1794441600000().up(runner); } finally { await runner.release(); }
       console.log('Local fixtures already loaded; preserving existing data.');
       return;
     }
@@ -43,6 +46,9 @@ async function seed() {
       const runner = manager.queryRunner!;
       await db.synchronize();
       await new SecureMobile1791158400000().up(runner);
+      await new FieldSecurity1792796400000().up(runner);
+      await new WhatsappAccounts1792819200000().up(runner);
+      await new AdminExperience1792882800000().up(runner);
       const roles = await manager.save(Authority, ['ROLE_ADMIN', 'ROLE_USER', 'ROLE_OPERATOR'].map(name => ({ name })));
       const password = await hash('LocalTesting2026!', 10);
       const users: Record<string, User> = {};

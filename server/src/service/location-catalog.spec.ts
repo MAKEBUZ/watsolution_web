@@ -16,7 +16,7 @@ describe('location catalog and address persistence', () => {
   });
   it('preserves region fields through both create and update mappers', async () => {
     const save = jest.fn(value => Promise.resolve(value));
-    const service = new AddressService({ save } as any);
+    const service = new AddressService({ save, existsBy: jest.fn(async () => true) } as any);
     const address = { city: 'Pasto', neighborhood: 'Centro', country: 'Colombia', countryCode: 'CO', state: 'Nariño', stateCode: 'NAR' };
     expect(await service.save(address)).toMatchObject(address);
     expect(await service.update({ ...address, id: 1 })).toMatchObject(address);
