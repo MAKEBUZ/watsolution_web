@@ -9,6 +9,7 @@ import {
   Logger,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Post as PostMethod,
   Put,
   Req,
@@ -42,6 +43,12 @@ export class InvoiceController {
     private readonly bucketService: BucketService,
     private readonly notificationService: NotificationService,
   ) {}
+
+  @PostMethod('/:id/mark-paid')
+  @Roles(RoleType.ADMIN)
+  async markPaid(@Param('id', ParseIntPipe) id: number, @Req() req: Request): Promise<InvoiceDTO> {
+    return this.invoiceService.markPaid(id, req.user.login);
+  }
 
   @Get('/')
   @Roles(RoleType.ADMIN, RoleType.OPERATOR)

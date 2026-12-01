@@ -1,6 +1,8 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { ConflictException, NotFoundException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { FindManyOptions, FindOneOptions, Repository } from 'typeorm';
+import { InvoiceStatus } from '../domain/enumeration/invoice-status';
+import { ActivityAction } from '../domain/enumeration/activity-action';
 import { Invoice } from '../domain/invoice.entity';
 import { ActivityLog } from '../domain/activity-log.entity';
 import { User } from '../domain/user.entity';
@@ -53,6 +55,28 @@ export class InvoiceService {
 
   async update(_dto: InvoiceDTO, _updater?: string): Promise<InvoiceDTO | undefined> {
     throw new ConflictException('La modificación directa de facturas está suspendida. Emita facturas desde Facturación; los pagos se registran por el flujo verificado.');
+  }
+
+  async markPaid(id: number, actor: string): Promise<InvoiceDTO> {
+    const changed = await this.invoiceRepository.manager.transaction(async manager => {
+      const repo = manager.getRepository(Invoice);
+      const invoice = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+      if (!invoice) throw new NotFoundException('Factura no encontrada');
+      if (invoice.status === InvoiceStatus.PAID) return false;
+      if (invoice.status !== InvoiceStatus.PENDING) throw new ConflictException('Solo se pueden pagar facturas pendientes.');
+      invoice.status = InvoiceStatus.PAID;
+      invoice.lastModifiedBy = actor;
+      await repo.save(invoice);
+      await manager.getRepository(ActivityLog).save({ action: ActivityAction.PAGO_FACTURA, description: 'Pago manual registrado por ' + actor, reference: 'FAC-' + id, amount: invoice.amountDue, createdAt: new Date() });
+      return true;
+    });
+    const invoice = await this.invoiceRepository.findOne({ where: { id }, relations: ['person'] });
+    if (changed && invoice.person?.userId) {
+      const user = await this.userRepository.findOne({ where: { id: Number(invoice.person.userId) } });
+      if (user?.login) await this.notificationService.send(user.login, 'invoice.paid', 'Pago confirmado', 'Se registró el pago de tu factura.', id)
+        .catch(() => this.logger.warn('Payment notification pending delivery'));
+    }
+    return InvoiceMapper.fromEntityToDTO(invoice);
   }
 
   async updatePdfKey(id: number, pdfUrl: string, updater?: string): Promise<InvoiceDTO | undefined> {

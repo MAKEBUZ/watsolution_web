@@ -239,6 +239,8 @@ const saveForm = async () => {
 
 // ── Drawer historial de mediciones / facturas ─────────────────────────────────
 const drawerOpen = ref(false);
+const drawerView = ref<'meters' | 'invoices'>('meters');
+const historyError = ref('');
 const drawerPerson = ref<IPerson | null>(null);
 
 const meters = ref<IMeter[]>([]);
@@ -249,6 +251,8 @@ const loadingInvoices = ref(false);
 const updatingInvoiceId = ref<number | null>(null);
 
 const openDrawer = async (person: IPerson) => {
+  drawerView.value = 'meters';
+  historyError.value = '';
   drawerPerson.value = person;
   drawerOpen.value = true;
   loadMeterData(person);
@@ -260,7 +264,9 @@ const loadMeterData = async (person: IPerson) => {
   meters.value = [];
   try {
     const res = await axios.get(`api/meters/by-person/${person.id}`);
-    meters.value = res.data;
+    if (drawerPerson.value?.id === person.id) meters.value = (res.data ?? []).sort((a: any, b: any) => new Date(b.readingDate).getTime() - new Date(a.readingDate).getTime());
+  } catch {
+    historyError.value = 'No se pudieron cargar las mediciones.';
   } finally {
     loadingMeters.value = false;
   }
@@ -271,7 +277,9 @@ const loadInvoiceData = async (person: IPerson) => {
   drawerInvoices.value = [];
   try {
     const res = await axios.get(`api/invoices/by-person/${person.id}`);
-    drawerInvoices.value = (res.data ?? []).sort((a: any, b: any) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime());
+    if (drawerPerson.value?.id === person.id) drawerInvoices.value = (res.data ?? []).sort((a: any, b: any) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime());
+  } catch {
+    historyError.value = 'No se pudieron cargar las facturas.';
   } finally {
     loadingInvoices.value = false;
   }
@@ -300,15 +308,15 @@ const invoiceStatusColor: Record<string, { color: string; bg: string }> = {
 };
 
 const markAsPaid = async (inv: any) => {
-  if (inv.status === 'PAID') return;
+  if (updatingInvoiceId.value != null || inv.status === 'PAID' || inv.status === 'CANCELLED') return;
   updatingInvoiceId.value = inv.id;
   try {
-    await axios.put(`api/invoices/${inv.id}`, { ...inv, status: 'PAID' })
+    await axios.post(`api/invoices/${inv.id}/mark-paid`)
     const idx = drawerInvoices.value.findIndex((i: any) => i.id === inv.id)
     if (idx !== -1) drawerInvoices.value[idx] = { ...drawerInvoices.value[idx], status: 'PAID' }
     mapRevision.value++
   } catch {
-    alert('No se pudo actualizar el estado de la factura.');
+    historyError.value = 'No se pudo registrar el pago de la factura. Intenta nuevamente.';
   } finally {
     updatingInvoiceId.value = null;
   }
@@ -529,7 +537,7 @@ const downloadQr = () => {
                     <button type="button" class="btn-icon" title="Ubicación" :aria-label="`Ubicación de ${person.fullName}`" @click="locationPerson = person">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                     </button>
-                    <button class="btn-icon btn-icon--history" title="Historial de mediciones" @click="openDrawer(person)">
+                    <button class="btn-icon btn-icon--history" title="Historial del suscriptor" @click="openDrawer(person)">
                       <font-awesome-icon icon="tachometer-alt" :size="15" />
                     </button>
                     <button class="btn-icon btn-icon--qr" title="Generar QR para app móvil" @click="openQrModal(person)">
@@ -656,21 +664,27 @@ const downloadQr = () => {
     <!-- Drawer: mediciones / facturas -->
     <transition name="drawer">
       <div v-if="drawerOpen" class="drawer-overlay" @click.self="closeDrawer">
-        <aside class="drawer">
+        <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="subscriber-history-title" @keydown.esc="closeDrawer">
           <div class="drawer-header">
             <div>
-              <h2 class="drawer-title">Historial del Suscriptor</h2>
+              <h2 id="subscriber-history-title" class="drawer-title">Historial del Suscriptor</h2>
               <p class="drawer-subtitle" v-if="drawerPerson">
                 {{ drawerPerson.fullName }}
                 <span v-if="drawerPerson.subscriberNumber"> · #{{ drawerPerson.subscriberNumber }}</span>
               </p>
             </div>
-            <button class="modal-close" @click="closeDrawer">
+            <button class="modal-close" aria-label="Cerrar historial" @click="closeDrawer">
               <font-awesome-icon icon="times" :size="18" />
             </button>
           </div>
 
+          <div class="history-tabs" role="tablist" aria-label="Vista del historial">
+            <button id="history-meters-tab" role="tab" :aria-selected="drawerView === 'meters'" aria-controls="history-meters" @click="drawerView = 'meters'">Últimas mediciones <span>{{ meters.length }}</span></button>
+            <button id="history-invoices-tab" role="tab" :aria-selected="drawerView === 'invoices'" aria-controls="history-invoices" @click="drawerView = 'invoices'">Últimas facturas <span>{{ drawerInvoices.length }}</span></button>
+          </div>
           <div class="drawer-body">
+            <p v-if="historyError" role="alert">{{ historyError }}</p>
+            <section v-show="drawerView === 'meters'" id="history-meters" role="tabpanel" aria-labelledby="history-meters-tab">
             <!-- ── Mediciones ──────────────────────────────────────────── -->
             <div class="drawer-section-title">
               <font-awesome-icon icon="tachometer-alt" :size="13" />
@@ -702,8 +716,10 @@ const downloadQr = () => {
               </div>
             </div>
 
+            </section>
+            <section v-show="drawerView === 'invoices'" id="history-invoices" role="tabpanel" aria-labelledby="history-invoices-tab">
             <!-- ── Facturas ────────────────────────────────────────────── -->
-            <div class="drawer-section-title drawer-section-title--mt">
+            <div class="drawer-section-title">
               <font-awesome-icon icon="file-invoice-dollar" :size="13" />
               Facturas
               <span v-if="drawerInvoices.length" class="drawer-tab__count">{{ drawerInvoices.length }}</span>
@@ -755,7 +771,7 @@ const downloadQr = () => {
                   <button
                     v-if="inv.status !== 'PAID' && inv.status !== 'CANCELLED'"
                     class="btn-mark-paid"
-                    :disabled="updatingInvoiceId === inv.id"
+                    :disabled="updatingInvoiceId !== null"
                     @click="markAsPaid(inv)"
                   >
                     <font-awesome-icon v-if="updatingInvoiceId === inv.id" icon="spinner" spin :size="12" />
@@ -769,6 +785,7 @@ const downloadQr = () => {
                 </div>
               </div>
             </div>
+            </section>
           </div>
         </aside>
       </div>
@@ -1631,8 +1648,8 @@ $shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .drawer {
-  width: min(460px, 96vw);
-  height: 100vh;
+  width: min(860px, 96vw);
+  height: 100dvh;
   background: white;
   display: flex;
   flex-direction: column;
@@ -1662,6 +1679,11 @@ $shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
   margin: 0;
 }
 
+.history-tabs { display: flex; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #e2e8f0; }
+.history-tabs button { flex: 1; padding: 14px 12px; border: 1px solid #ccded4; border-radius: 10px; background: white; color: #143e43; font-weight: 600; }
+.history-tabs button[aria-selected='true'] { background: #143e43; color: white; }
+.history-tabs span { margin-left: 6px; }
+@media (max-width: 600px) { .drawer { width: 100vw; } .history-tabs { padding: 12px; gap: 8px; } }
 .drawer-body {
   flex: 1;
   overflow-y: auto;
