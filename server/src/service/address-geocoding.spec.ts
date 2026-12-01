@@ -57,3 +57,7 @@ describe('address lookup', () => {
     await expect(service.locate(input)).rejects.toThrow('No se pudo consultar');
   });
 });
+
+ it('accepts null optional address fields from stored subscribers', () => {
+  expect(addressSearchParts({city:'Pasto', street:null, houseNumber:null, neighborhood:'Motilon'} as any)).toEqual({street:'',number:'',neighborhood:'motilon'});
+ });

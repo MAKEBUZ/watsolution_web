@@ -5,8 +5,8 @@ export type LocationAccuracy = 'address' | 'street' | 'neighborhood' | 'city' | 
 export interface GeocodingAddress { street?: string; houseNumber?: string; neighborhood?: string; city: string; countryCode?: string; country?: string; stateCode?: string; state?: string; }
 export interface GeocodingResult { latitude: number; longitude: number; locationAccuracy: LocationAccuracy; label: string; }
 
-export function normalizeLocation(value = '') {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+export function normalizeLocation(value: string | null | undefined = '') {
+  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 export function normalizeStreet(value = '') {
   return normalizeLocation(value)
