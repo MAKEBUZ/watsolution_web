@@ -1,0 +1,5 @@
+FROM nginx:1.27-alpine
+COPY client/dist/ /usr/share/nginx/html/
+# Production mounts its existing nginx.conf and runs nginx on port 8080.
+EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]

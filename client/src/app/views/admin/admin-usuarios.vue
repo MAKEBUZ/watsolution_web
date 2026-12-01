@@ -606,7 +606,7 @@ const downloadQr = () => {
             <div class="form-field">
               <label class="form-label">
                 Teléfono *
-                
+
               </label>
               <input class="form-control" v-model="formData.phone" placeholder="Teléfono" required />
             </div>
