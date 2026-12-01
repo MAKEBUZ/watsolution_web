@@ -30,29 +30,38 @@ function renderMarkers() {
     }
     return;
   }
+  const groups = new Map<string, SubscriberLocation[]>();
   for (const person of props.people ?? []) {
     const position = coordinates(person.latitude, person.longitude);
     if (!position) continue;
-    const state = paymentState(person);
-    // Render personal data as text, never as popup HTML.
+    const key = position.join(',');
+    groups.set(key, [...(groups.get(key) ?? []), person]);
+  }
+  for (const group of groups.values()) {
+    const first = group[0];
+    const position = coordinates(first.latitude, first.longitude)!;
     const popup = document.createElement('div');
-    const name = document.createElement('strong');
-    name.textContent = person.fullName;
-    popup.append(name);
-    for (const text of [
-      `Suscriptor: ${person.subscriberNumber || person.id}`,
-      person.address,
-      locationDescription(person.locationAccuracy),
-      state.label,
-      `${person.pendingCount} pendientes · ${person.paidCount} pagadas`,
-      `Saldo pendiente: ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(person.pendingAmount)}`,
-    ]) {
-      const line = document.createElement('p');
-      line.textContent = text;
-      popup.append(line);
+    popup.style.maxHeight = '280px';
+    popup.style.overflowY = 'auto';
+    const title = document.createElement('strong');
+    title.textContent = group.length > 1 ? `${group.length} suscriptores comparten esta referencia` : 'Vivienda';
+    popup.append(title);
+    for (const person of group) {
+      const block = document.createElement('section');
+      block.style.borderTop = '1px solid #ddd';
+      const name = document.createElement('strong');
+      name.textContent = person.fullName;
+      block.append(name);
+      for (const text of [`Suscriptor: ${person.subscriberNumber || person.id}`, person.address,
+        locationDescription(person.locationAccuracy), paymentState(person).label]) {
+        const line = document.createElement('p'); line.textContent = text; block.append(line);
+      }
+      popup.append(block);
     }
-    L.marker(position, { icon: pin(state.color, state.key), title: `${person.fullName}: ${state.label}` })
-      .bindPopup(popup).addTo(markers);
+    const state = paymentState({ pendingCount: group.reduce((n,p) => n+p.pendingCount,0), paidCount: group.reduce((n,p) => n+p.paidCount,0) });
+    const marker = L.marker(position, { icon: pin(state.color, state.key), title: group.length > 1 ? `${group.length} suscriptores` : first.fullName });
+    if (group.length > 1) marker.bindTooltip(String(group.length), { permanent: true, direction: 'top' });
+    marker.bindPopup(popup).addTo(markers);
   }
   if (!fittedPeople && (props.people ?? []).some(person => coordinates(person.latitude, person.longitude))) {
     showAll();

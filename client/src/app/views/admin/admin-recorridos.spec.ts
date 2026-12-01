@@ -8,7 +8,7 @@ vi.mock('@/components/mapcn/route-map.vue', () => ({ default: { name: 'RouteMap'
 let wrapper: ReturnType<typeof mount>;
 afterEach(() => { wrapper?.unmount(); vi.resetAllMocks(); });
 it('keeps every saved location while the list changes page, search or planned stops', async () => {
-  const locations = Array.from({ length: 17 }, (_, i) => ({ id: i + 1, fullName: `User ${i + 1}`, locationAccuracy: 'manual', latitude: i < 13 ? 1.21 + i / 1000 : null, longitude: -77.28 }));
+  const locations = Array.from({ length: 17 }, (_, i) => ({ id: i + 1, fullName: `User ${i + 1}`, locationAccuracy: i === 12 ? 'street' : 'manual', latitude: i < 13 ? 1.21 + i / 1000 : null, longitude: -77.28 }));
   vi.mocked(axios.get).mockImplementation(async (url: any, config: any) => url === '/api/admin/subscriber-map'
     ? { data: locations.map(p => ({ ...p })) }
     : { data: locations.slice(config.params.page ? 8 : 0, config.params.page ? 16 : 8).map(p => ({ ...p, address: { latitude: p.latitude, longitude: p.longitude, locationAccuracy: p.locationAccuracy } })), headers: { 'x-total-count': '17' } });

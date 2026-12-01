@@ -5,7 +5,7 @@ import { MapPin, Route, Search, X, ChevronUp, ChevronDown } from 'lucide-vue-nex
 import AdminShell from '@/core/layout/admin-shell.vue';
 import RouteMap from '@/components/mapcn/route-map.vue';
 import Pagination from '@/shared/pagination.vue';
-import { confirmedLocation, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
+import { coordinates, confirmedLocation, locationDescription, type SubscriberLocation } from '@/shared/map/subscriber-map.model';
 const mapPeople = ref<SubscriberLocation[]>([]);
 let refreshTimer: ReturnType<typeof setInterval>;
 let disposed = false;
@@ -27,8 +27,8 @@ const located = (p: any) => confirmedLocation(p.address);
 const address = (p: any) =>
   [p.address?.street, p.address?.houseNumber, p.address?.neighborhood, p.address?.city].filter(Boolean).join(', ');
 const markers = computed(() => {
-  const rows = mapPeople.value.filter(p => confirmedLocation(p))
-    .map(p => ({ id: p.id, name: p.fullName, longitude: Number(p.longitude), latitude: Number(p.latitude) }));
+  const rows = mapPeople.value.filter(p => coordinates(p.latitude, p.longitude))
+    .map(p => ({ id: p.id, name: p.fullName, address: p.address, accuracyLabel: locationDescription(p.locationAccuracy), longitude: Number(p.longitude), latitude: Number(p.latitude) }));
   const order: number[] = plan.value?.stops.map((p: any) => p.personId) ?? [];
   return [...rows.filter(p => order.includes(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
     ...rows.filter(p => !order.includes(p.id))];
@@ -151,7 +151,7 @@ onUnmounted(() => {
             >
             <p>{{ address(p) || 'Sin dirección registrada' }}</p>
             <div class="house-actions">
-              <span :class="{ pending: !located(p) }">{{ located(p) ? 'Ubicación guardada' : 'Por ubicar' }}</span
+              <span :class="{ pending: !located(p) }">{{ located(p) ? 'Ubicación confirmada' : p.address?.latitude != null ? 'En mapa · aproximada' : 'Por ubicar' }}</span
               ><button :disabled="busy || !p.address" @click="locate(p)">
                 <MapPin :size="15" /> {{ located(p) ? 'Revisar' : 'Ubicar' }}
               </button>

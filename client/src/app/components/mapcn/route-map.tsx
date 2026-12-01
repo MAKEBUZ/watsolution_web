@@ -4,6 +4,8 @@ import { Map, MapMarker, MarkerContent, MarkerPopup, MapRoute, useMap } from './
 export interface MapStop {
   id: number;
   name: string;
+  address?: string;
+  accuracyLabel?: string;
   longitude: number;
   latitude: number;
 }
@@ -47,20 +49,22 @@ function Viewport({ stops, line, onError }: RouteMapProps) {
   );
 }
 export function RouteMap(props: RouteMapProps) {
+  const groups = new globalThis.Map<string, MapStop[]>();
+  props.stops.forEach(p => { const key = `${p.latitude},${p.longitude}`; groups.set(key, [...(groups.get(key) ?? []), p]); });
   return (
     <Map className="ws-map-cn" center={[-74.1, 4.6]} zoom={7} theme="light">
       <Viewport {...props} />
-      {props.stops.map((p, index) => (
-        <MapMarker key={p.id} longitude={p.longitude} latitude={p.latitude}>
+      {Array.from(groups.values()).map((group, index) => (
+        <MapMarker key={group[0].id} longitude={group[0].longitude} latitude={group[0].latitude}>
           <MarkerContent>
-            <button className="house-marker" aria-label={p.name}>
-              {index + 1}
+            <button className="house-marker" aria-label={group.length > 1 ? `${group.length} suscriptores` : group[0].name}>
+              {group.length > 1 ? `${group.length}` : index + 1}
             </button>
           </MarkerContent>
           <MarkerPopup>
-            <div className="house-popup">
-              <strong>{p.name}</strong>
-              <p>Parada {index + 1}</p>
+            <div className="house-popup" style={{ maxHeight: 280, overflowY: 'auto' }}>
+              {group.length > 1 && <strong>{group.length} suscriptores comparten esta referencia</strong>}
+              {group.map(p => <section key={p.id}><strong>{p.name}</strong><p>{p.address}</p><p>{p.accuracyLabel}</p></section>)}
             </div>
           </MarkerPopup>
         </MapMarker>

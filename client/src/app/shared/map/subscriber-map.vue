@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import axios from 'axios';
 import PastoMap from './pasto-map.vue';
-import { confirmedLocation, paymentState, type SubscriberLocation } from './subscriber-map.model';
+import { coordinates, confirmedLocation, paymentState, type SubscriberLocation } from './subscriber-map.model';
 const props = defineProps<{ revision?: number }>();
 const people = ref<SubscriberLocation[]>([]);
 const loading = ref(false);
@@ -12,7 +12,8 @@ const search = ref('');
 const updated = ref('');
 let timer: ReturnType<typeof setInterval>;
 let disposed = false;
-const located = computed(() => people.value.filter(p => confirmedLocation(p)));
+const located = computed(() => people.value.filter(p => coordinates(p.latitude, p.longitude)));
+const approximate = computed(() => located.value.filter(p => !confirmedLocation(p)).length);
 const missing = computed(() => people.value.length - located.value.length);
 const visible = computed(() => located.value.filter(p =>
   (filter.value === 'all' || paymentState(p).key === filter.value) &&
@@ -58,7 +59,7 @@ onUnmounted(() => { disposed = true; clearInterval(timer); window.removeEventLis
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <p v-if="people.some(p => p.demo)">Los usuarios de prueba tienen ubicaciones de demostración; no representan viviendas verificadas.</p>
     <PastoMap :people="visible" />
-    <p class="summary" aria-live="polite">{{ visible.length }} de {{ people.length }} suscriptores en el mapa. {{ missing }} sin ubicar.<span v-if="updated"> Actualizado a las {{ updated }}. Se revisa cada 30 segundos.</span></p>
+    <p class="summary" aria-live="polite">{{ visible.length }} de {{ people.length }} suscriptores en el mapa. {{ missing }} sin coordenadas. {{ approximate }} con ubicación aproximada pendiente de confirmar.<span v-if="updated"> Actualizado a las {{ updated }}. Se revisa cada 30 segundos.</span></p>
     <p v-if="!loading && !error && !people.length">Todavía no hay suscriptores registrados.</p>
   </section>
 </template>
