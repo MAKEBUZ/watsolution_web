@@ -64,6 +64,10 @@ const readingDate = ref(
 const loadingReading = ref(false);
 const operation = ref<any>(null);
 const tariffNote = ref('');
+const needsInitialReading = ref(false);
+const initialOperation = ref<any>(null);
+const readingNotice = ref('');
+const previousReadingDate = ref('');
 const scheduleSearch = () => {
   ++searchGeneration;
   clearTimeout(searchTimer);
@@ -109,12 +113,15 @@ const searchPersons = async () => {
 };
 
 const selectPerson = async (person: any) => {
-  if (isSaving.value || operation.value) return;
+  if (isSaving.value || operation.value || initialOperation.value) return;
   const selection = ++selectionGeneration;
   ++searchGeneration;
   clearTimeout(searchTimer);
   isSearching.value = false;
   loadingReading.value = true;
+  needsInitialReading.value = false;
+  previousReadingDate.value = '';
+  readingNotice.value = '';
   saveError.value = '';
   savedInvoice.value = null;
   selectedPerson.value = person;
@@ -132,10 +139,11 @@ const selectPerson = async (person: any) => {
       (a: any, b: any) => String(b.readingDate).localeCompare(String(a.readingDate)) || b.id - a.id,
     );
     if (meters.length > 0) {
+      previousReadingDate.value = String(meters[0].readingDate).slice(0, 10);
       invoice.value.meterId = meters[0].id;
       invoice.value.previousReading = Number(meters[0].waterMeasure);
     }
-    if (!meters.length) saveError.value = 'Este usuario necesita una lectura inicial antes de generar facturas.';
+    needsInitialReading.value = meters.length === 0;
   } catch {
     if (selection === selectionGeneration) saveError.value = 'No se pudo cargar la lectura anterior.';
   } finally {
@@ -171,12 +179,44 @@ const isSaving = ref(false);
 const saveError = ref('');
 const savedInvoice = ref<any>(null);
 
+const saveInitialReading = async () => {
+  if (isSaving.value || loadingReading.value || !needsInitialReading.value || !invoice.value.personId) return;
+  const value = invoice.value.currentReading;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || !readingDate.value) {
+    saveError.value = 'Introduce la lectura inicial real del medidor y su fecha.';
+    return;
+  }
+  isSaving.value = true;
+  saveError.value = '';
+  try {
+    initialOperation.value ??= { operationId: crypto.randomUUID(), personId: invoice.value.personId,
+      previousMeterId: null, waterMeasure: value, readingDate: readingDate.value };
+    const { data } = await axios.post('api/mobile/sync/push', initialOperation.value);
+    previousReadingDate.value = String(data.readingDate).slice(0, 10);
+    invoice.value.meterId = data.meterId;
+    invoice.value.previousReading = Number(data.waterMeasure);
+    invoice.value.currentReading = null;
+    needsInitialReading.value = false;
+    initialOperation.value = null;
+    readingNotice.value = 'Lectura inicial guardada sin generar factura. Para facturar, registra una nueva lectura con una fecha posterior.';
+  } catch (error: any) {
+    if (error?.response && error.response.status >= 400 && error.response.status < 500) initialOperation.value = null;
+    saveError.value = initialOperation.value
+      ? 'No se pudo confirmar el guardado. Pulsa guardar nuevamente para verificar el mismo envío sin duplicarlo.'
+      : 'No se pudo guardar la lectura inicial. Revisa los datos y vuelve a seleccionar el usuario para actualizar sus lecturas.';
+  } finally { isSaving.value = false; }
+};
+
 const handleSave = async () => {
   if (!invoice.value.personId || !invoice.value.meterId || invoice.value.previousReading === null) {
-    saveError.value = 'Selecciona una lectura confirmada con lectura anterior; la lectura inicial no se factura automáticamente.';
+    saveError.value = needsInitialReading.value ? 'Guarda primero la lectura inicial del medidor.' : 'Selecciona un usuario y espera a que cargue su lectura anterior.';
     return;
   }
   if (loadingReading.value || isSaving.value) return;
+  if (!readingDate.value || readingDate.value <= previousReadingDate.value) {
+    saveError.value = 'La fecha de la nueva lectura debe ser posterior a la lectura anterior.';
+    return;
+  }
   if (
     consumption.value < 0 ||
     [invoice.value.currentReading, invoice.value.ratePerM3, invoice.value.fixedCharge, invoice.value.subsidy, invoice.value.recharge].some(
@@ -227,6 +267,9 @@ const downloadInvoice = async (invoiceId: number) => {
 
 const resetForm = () => {
   ++selectionGeneration;
+  needsInitialReading.value = false;
+  initialOperation.value = null;
+  readingNotice.value = '';
   savedInvoice.value = null;
   selectedPerson.value = null;
   searchQuery.value = '';
@@ -374,50 +417,54 @@ const resetForm = () => {
 
                 <div class="form-group full-width">
                   <label>Lectura anterior (m³)</label
-                  ><input :value="invoice.previousReading ?? ''" readonly placeholder="Selecciona un usuario" /><small v-if="loadingReading"
+                  ><input :value="invoice.previousReading ?? ''" readonly :placeholder="loadingReading ? 'Cargando…' : needsInitialReading ? 'Sin lectura anterior: registra la lectura inicial' : selectedPerson ? 'Lectura no disponible' : 'Selecciona un usuario'" /><small v-if="loadingReading"
                     >Cargando última lectura…</small
                   >
                 </div>
                 <div class="form-group full-width">
-                  <label>Fecha de lectura</label><input type="date" v-model="readingDate" :disabled="isSaving || !!operation" />
+                  <label>Fecha de lectura</label><input type="date" v-model="readingDate" :disabled="isSaving || !!operation || !!initialOperation" />
                 </div>
                 <div class="form-group full-width">
-                  <label>Lectura Actual (m³)</label>
+                  <label>{{ needsInitialReading ? 'Lectura inicial del medidor (m³)' : 'Lectura Actual (m³)' }}</label>
                   <input
                     type="number"
                     v-model.number="invoice.currentReading"
                     :min="invoice.previousReading ?? 0"
                     step="0.01"
-                    :disabled="loadingReading || isSaving || !!operation"
+                    :disabled="loadingReading || isSaving || !!operation || !!initialOperation"
                   />
                 </div>
 
+                <template v-if="!needsInitialReading">
                 <div class="form-group">
                   <label>Tarifa por m³</label>
-                  <input type="number" v-model.number="invoice.ratePerM3" :disabled="isSaving || !!operation" />
+                  <input type="number" v-model.number="invoice.ratePerM3" :disabled="isSaving || !!operation || !!initialOperation" />
                 </div>
 
                 <div class="form-group">
                   <label>Cargo Fijo</label>
-                  <input type="number" v-model.number="invoice.fixedCharge" :disabled="isSaving || !!operation" />
+                  <input type="number" v-model.number="invoice.fixedCharge" :disabled="isSaving || !!operation || !!initialOperation" />
                 </div>
 
                 <div class="form-group">
                   <label>Subsidio (0 a 1; 0,15 equivale a 15 %)</label>
-                  <input type="number" step="0.01" v-model.number="invoice.subsidy" :disabled="isSaving || !!operation" min="0" max="1" />
+                  <input type="number" step="0.01" v-model.number="invoice.subsidy" :disabled="isSaving || !!operation || !!initialOperation" min="0" max="1" />
                 </div>
 
                 <div class="form-group">
                   <label>Recargos Adicionales</label>
-                  <input type="number" v-model.number="invoice.recharge" :disabled="isSaving || !!operation" />
+                  <input type="number" v-model.number="invoice.recharge" :disabled="isSaving || !!operation || !!initialOperation" />
                 </div>
+                </template>
               </div>
             </section>
 
             <section class="billing-card billing-preview">
-              <h2><font-awesome-icon icon="file-invoice" :size="20" /> Resumen de Liquidación</h2>
+              <h2><font-awesome-icon icon="file-invoice" :size="20" /> {{ needsInitialReading ? 'Registrar primera lectura' : 'Resumen de Liquidación' }}</h2>
+              <p v-if="needsInitialReading">Este usuario aún no tiene lecturas. Introduce el valor real del medidor y la fecha de esa lectura. Se guardará como punto de partida, sin generar factura.</p>
+              <p v-if="readingNotice" role="status">{{ readingNotice }}</p>
 
-              <div class="preview-content">
+              <div v-if="!needsInitialReading" class="preview-content">
                 <div class="preview-row">
                   <span>Consumo del periodo:</span>
                   <strong>{{ consumption }} m³</strong>
@@ -452,9 +499,9 @@ const resetForm = () => {
               <p v-if="saveError" class="save-error">{{ saveError }}</p>
 
               <div class="billing-actions">
-                <button @click="handleSave" class="btn btn--primary" :disabled="isSaving">
+                <button @click="needsInitialReading ? saveInitialReading() : handleSave()" class="btn btn--primary" :disabled="isSaving || loadingReading || !selectedPerson || (!needsInitialReading && !invoice.meterId)">
                   <font-awesome-icon :icon="isSaving ? 'spinner' : 'save'" :spin="isSaving" :size="20" />
-                  <span>{{ isSaving ? 'Generando...' : 'Generar Factura' }}</span>
+                  <span>{{ isSaving ? 'Guardando...' : needsInitialReading ? 'Guardar lectura inicial' : 'Generar Factura' }}</span>
                 </button>
               </div>
             </section>
