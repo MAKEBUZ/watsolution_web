@@ -21,7 +21,8 @@
           <p>{{ error }}</p>
         </div>
         <div class="result-actions">
-          <button class="btn btn--primary" @click="goToPagos">Volver a Pagos</button>
+          <button class="btn btn--primary" @click="verifyPayment">Verificar nuevamente</button>
+          <button class="btn btn--outline" @click="goToPagos">Volver a Pagos</button>
         </div>
       </div>
 
@@ -94,8 +95,8 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
           </div>
-          <h2>Pago en proceso</h2>
-          <p>Tu pago está siendo procesado (estado: <strong>{{ boldStatus || 'PENDIENTE' }}</strong>). Recibirás confirmación cuando se apruebe.</p>
+          <h2>Pago pendiente de confirmación</h2>
+          <p>Aún no hay una aprobación confirmada para esta factura. Bold puede tardar unos minutos en actualizar el resultado. Verifica nuevamente antes de intentar otro pago.</p>
         </div>
 
         <div class="result-receipt">
@@ -105,11 +106,12 @@
           </div>
           <div class="receipt-row">
             <span>Estado</span>
-            <span class="badge badge--pending">{{ boldStatus || 'PENDIENTE' }}</span>
+            <span class="badge badge--pending">{{ ['UNKNOWN', 'NO_TRANSACTION_FOUND'].includes(boldStatus) ? 'POR CONFIRMAR' : boldStatus || 'PENDIENTE' }}</span>
           </div>
         </div>
 
         <div class="result-actions">
+          <button class="btn btn--primary" @click="verifyPayment">Verificar nuevamente</button>
           <button class="btn btn--outline" @click="goToPagos">Ir a Pagos</button>
           <button class="btn btn--primary" @click="goToInvoice">Ver factura</button>
         </div>

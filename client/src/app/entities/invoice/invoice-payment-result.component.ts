@@ -16,7 +16,9 @@ export default defineComponent({
     const invoiceLabel = ref('');
     const error = ref('');
 
-    onMounted(async () => {
+    const verifyPayment = async () => {
+      loading.value = true;
+      error.value = '';
       const invoiceId = route.params.invoiceId as string;
       boldOrderId.value = (route.query['bold-order-id'] as string) ?? '';
 
@@ -39,7 +41,8 @@ export default defineComponent({
       } finally {
         loading.value = false;
       }
-    });
+    };
+    onMounted(verifyPayment);
 
     const goToInvoice = () => {
       router.push({ name: 'InvoiceView', params: { invoiceId: route.params.invoiceId } });
@@ -49,6 +52,6 @@ export default defineComponent({
       router.push('/pagos');
     };
 
-    return { loading, boldStatus, invoiceStatus, boldOrderId, invoiceLabel, error, goToInvoice, goToPagos };
+    return { loading, boldStatus, invoiceStatus, boldOrderId, invoiceLabel, error, verifyPayment, goToInvoice, goToPagos };
   },
 });
