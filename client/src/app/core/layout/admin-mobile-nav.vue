@@ -12,10 +12,7 @@ const links = [
   ['Usuarios', '/admin/usuarios'],
   ['Facturación en punto físico', '/admin/facturacion'],
   ['Noticias', '/admin/noticias'],
-  ['Pruebas de WhatsApp', '/admin/whatsapp'],
-  ['Testimonios', '/admin/testimonios'],
   ['Mapa y recorridos', '/admin/recorridos'],
-  ['Notificaciones', '/notificaciones'],
   ['Portal de usuarios', '/portal'],
 ];
 function close() {

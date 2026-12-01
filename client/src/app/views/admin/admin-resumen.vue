@@ -20,10 +20,7 @@ const menuItems = [
   { name: 'Usuarios', routeName: 'AdminUsuarios', icon: 'users' },
   { name: 'Facturación en punto físico', routeName: 'AdminFacturacion', icon: 'file-invoice-dollar' },
   { name: 'Noticias', routeName: 'AdminNoticias', icon: 'newspaper' },
-  { name: 'Pruebas de WhatsApp', routeName: 'AdminWhatsapp', icon: 'comment-alt' },
-  { name: 'Testimonios', routeName: 'AdminTestimonios', icon: 'quote-left' },
   { name: 'Mapa y recorridos', routeName: 'AdminRecorridos', icon: 'map-marker-alt' },
-  { name: 'Notificaciones', routeName: 'Notificaciones', icon: 'bell' },
   { name: 'Portal de usuarios', routeName: 'PortalDashboard', icon: 'home' },
 ];
 

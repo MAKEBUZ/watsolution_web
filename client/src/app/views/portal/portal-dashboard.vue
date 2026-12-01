@@ -50,7 +50,6 @@ const navItems = [
   { id: 'facturas', label: 'Mis Facturas', icon: 'file-text' },
   { id: 'consumo', label: 'Mi Consumo', icon: 'droplet' },
   { id: 'notificaciones', label: 'Notificaciones', icon: 'bell' },
-  { id: 'tramites', label: 'Trámites', icon: 'clipboard' },
   { id: 'soporte', label: 'Soporte', icon: 'message-square' },
 ];
 
@@ -108,13 +107,6 @@ const chartLabels = ref<string[]>([]);
 const chartValues = ref<number[]>([]);
 
 const recentInvoices = ref<RecentInvoice[]>([]);
-
-const quickActions = [
-  { label: 'Reportar Fuga', desc: 'Notifica una fuga en tu sector', icon: 'droplet' },
-  { label: 'Reclamaciones', desc: 'Haz una reclamación formal', icon: 'clipboard' },
-  { label: 'Certificados', desc: 'Descarga certificados oficiales', icon: 'file-text' },
-  { label: 'Actualizar Datos', desc: 'Modifica tu información', icon: 'user' },
-];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtDate(d: any): string {
@@ -535,26 +527,6 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Trámites rápidos -->
-          <div class="portal-card">
-            <div class="portal-card__header">
-              <h3>Trámites Rápidos</h3>
-            </div>
-            <div class="quick-list">
-              <button v-for="action in quickActions" :key="action.label" class="quick-item">
-                <div class="quick-item__left">
-                  <span class="quick-item__icon"><InterfaceIcon :name="action.icon" /></span>
-                  <div>
-                    <p class="quick-item__label">{{ action.label }}</p>
-                    <p class="quick-item__desc">{{ action.desc }}</p>
-                  </div>
-                </div>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -606,29 +578,6 @@ onUnmounted(() => {
       <!-- Mi Consumo section -->
       <div v-else-if="activeSection === 'consumo'" class="portal-content">
         <MiConsumo v-if="!isAdmin || selectedSubscriber" :key="selectedSubscriber?.id" :person-id="selectedSubscriber?.id" />
-      </div>
-
-      <!-- Trámites section -->
-      <div v-else-if="activeSection === 'tramites'" class="portal-content">
-        <div class="portal-card full-width">
-          <div class="portal-card__header">
-            <h3>Trámites y Solicitudes</h3>
-          </div>
-          <div class="quick-list">
-            <button v-for="action in quickActions" :key="action.label" class="quick-item">
-              <div class="quick-item__left">
-                <span class="quick-item__icon"><InterfaceIcon :name="action.icon" /></span>
-                <div>
-                  <p class="quick-item__label">{{ action.label }}</p>
-                  <p class="quick-item__desc">{{ action.desc }}</p>
-                </div>
-              </div>
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
-        </div>
       </div>
 
       <!-- Soporte section -->
@@ -1039,7 +988,7 @@ onUnmounted(() => {
 /* Bottom row */
 .bottom-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
