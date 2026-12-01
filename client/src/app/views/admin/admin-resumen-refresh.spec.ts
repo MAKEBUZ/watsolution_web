@@ -1,0 +1,23 @@
+import { mount, flushPromises } from '@vue/test-utils';
+import { afterEach, expect, it, vi } from 'vitest';
+import axios from 'axios';
+import Summary from './admin-resumen.vue';
+vi.mock('axios', () => ({ default: { get: vi.fn() } }));
+vi.mock('chart.js', () => ({ Chart: class { static register() {} destroy() {} }, registerables: [] }));
+vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }), useRoute: () => ({ name: 'AdminResumen' }) }));
+vi.mock('@/shared/config/store/account-store', () => ({ useAccountStore: () => ({ account: {}, logout: vi.fn() }) }));
+let wrapper: ReturnType<typeof mount>;
+afterEach(() => { wrapper?.unmount(); vi.useRealTimers(); vi.resetAllMocks(); });
+it('refreshes values automatically, preserves the selected month and stops after leaving', async () => {
+  vi.useFakeTimers(); let users = 17;
+  vi.mocked(axios.get).mockImplementation(async (url: any) => ({ data: url === 'api/admin/stats' ? { activeUsers: users, monthlyRevenue: 10500, totalConsumption: 1 } : { consumptionTrend: [], monthlyRevenue: [] } }));
+  wrapper = mount(Summary, { global: { stubs: { 'font-awesome-icon': true, RouterLink: { template: '<a><slot /></a>' } } } });
+  await flushPromises(); expect(wrapper.get('.stat-value').text()).toBe('17');
+  users = 18; await vi.advanceTimersByTimeAsync(30000); await flushPromises(); expect(wrapper.get('.stat-value').text()).toBe('18');
+  await wrapper.findAll('button').find(b => b.text() === 'Filtros')!.trigger('click');
+  await wrapper.get('input[type=month]').setValue('2026-11'); await flushPromises();
+  expect(axios.get).toHaveBeenCalledWith('api/admin/stats', { params: { month: '2026-11' } });
+  expect(wrapper.text()).toContain('noviembre de 2026');
+  wrapper.unmount(); const calls = vi.mocked(axios.get).mock.calls.length;
+  await vi.advanceTimersByTimeAsync(30000); expect(axios.get).toHaveBeenCalledTimes(calls);
+});

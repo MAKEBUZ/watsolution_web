@@ -65,16 +65,16 @@ export class AdminController {
   @Roles(RoleType.ADMIN)
   @ApiOperation({ summary: 'Get executive stats' })
   @ApiResponse({ status: 200, description: 'Dashboard stats', type: AdminStatsDTO })
-  async getStats(): Promise<AdminStatsDTO> {
-    return await this.adminStatsService.getStats();
+  async getStats(@Query('month') month?: string): Promise<AdminStatsDTO> {
+    return await this.adminStatsService.getStats(month);
   }
 
   @Get('/dashboard')
   @Roles(RoleType.ADMIN)
   @ApiOperation({ summary: 'Get chart data for the dashboard (6-month trends)' })
   @ApiResponse({ status: 200, description: 'Chart data', type: DashboardChartDataDTO })
-  async getDashboardChartData(): Promise<DashboardChartDataDTO> {
-    return await this.adminStatsService.getChartData();
+  async getDashboardChartData(@Query('month') month?: string): Promise<DashboardChartDataDTO> {
+    return await this.adminStatsService.getChartData(month);
   }
 
   @Get('/activity')

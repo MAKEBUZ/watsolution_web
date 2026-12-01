@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository } from 'typeorm';
 import { User } from '../domain/user.entity';
@@ -6,6 +6,7 @@ import { Invoice } from '../domain/invoice.entity';
 import { Meter } from '../domain/meter.entity';
 import { Person } from '../domain/person.entity';
 import { ActivityLog } from '../domain/activity-log.entity';
+import { PersonStatus } from '../domain/enumeration/person-status';
 import { InvoiceStatus } from '../domain/enumeration/invoice-status';
 import { AdminStatsDTO, DashboardChartDataDTO, MonthlyDataPointDTO, UserWithStatusDTO } from '../service/dto/admin-stats.dto';
 import { ActivityLogDTO } from '../service/dto/activity-log.dto';
@@ -61,23 +62,31 @@ export class AdminStatsService {
     }));
   }
 
-  async getStats(): Promise<AdminStatsDTO> {
-    const activeUsers = await this.userRepository.count({ where: { activated: true } });
+  private period(month?: string) {
+    const parts = new Intl.DateTimeFormat('en', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+    const value = month ?? `${parts.find(p => p.type === 'year').value}-${parts.find(p => p.type === 'month').value}`;
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value) || Number(value.slice(0, 4)) < 1900) throw new BadRequestException('Mes inválido; usa AAAA-MM.');
+    const [year, number] = value.split('-').map(Number);
+    return { from: `${value}-01`, to: new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 10), year, month: number - 1 };
+  }
 
-    const now = new Date();
-    const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  async getStats(month?: string): Promise<AdminStatsDTO> {
+    const { from, to } = this.period(month);
+    const activeUsers = await this.personRepository.count({ where: { status: PersonStatus.ACTIVE } });
 
     const revenueResult = await this.invoiceRepository
       .createQueryBuilder('i')
       .select('SUM(i.amount_due)', 'total')
       .where('i.status = :status', { status: InvoiceStatus.PAID })
-      .andWhere('i.issue_date >= :from', { from: firstDayOfMonth })
+      .andWhere('i.issue_date >= :from', { from })
+      .andWhere('i.issue_date < :to', { to })
       .getRawOne();
 
     const consumptionResult = await this.invoiceRepository
       .createQueryBuilder('m')
       .select('SUM(m.consumptionM3)', 'total')
-      .where('m.issue_date >= :from', { from: firstDayOfMonth })
+      .where('m.issue_date >= :from', { from })
+      .andWhere('m.issue_date < :to', { to })
       .andWhere('m.status != :cancelled', { cancelled: InvoiceStatus.CANCELLED })
       .getRawOne();
 
@@ -88,17 +97,17 @@ export class AdminStatsService {
     };
   }
 
-  async getChartData(): Promise<DashboardChartDataDTO> {
+  async getChartData(month?: string): Promise<DashboardChartDataDTO> {
     const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-    const now = new Date();
+    const period = this.period(month);
     const consumptionTrend: MonthlyDataPointDTO[] = [];
     const monthlyRevenue: MonthlyDataPointDTO[] = [];
 
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      const from = new Date(d.getFullYear(), d.getMonth(), 1);
-      const to = new Date(d.getFullYear(), d.getMonth() + 1, 1);
-      const label = MONTH_NAMES[d.getMonth()];
+      const d = new Date(Date.UTC(period.year, period.month - i, 1));
+      const from = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0, 10);
+      const to = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
+      const label = MONTH_NAMES[d.getUTCMonth()];
 
       const consumptionResult = await this.invoiceRepository
         .createQueryBuilder('m')

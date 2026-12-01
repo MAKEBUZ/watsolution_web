@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import { useRouter, useRoute } from 'vue-router';
 import { useAccountStore } from '@/shared/config/store/account-store';
@@ -41,6 +41,23 @@ const handleResize = () => {
   isSidebarOpen.value = !isMobile.value;
 };
 
+const dateParts = new Intl.DateTimeFormat('en', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+const selectedMonth = ref(`${dateParts.find(p => p.type === 'year')!.value}-${dateParts.find(p => p.type === 'month')!.value}`);
+const periodLabel = computed(() => new Date(`${selectedMonth.value}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: 'America/Bogota' }));
+const refreshing = ref(false);
+const statsError = ref('');
+const filtersOpen = ref(false);
+let disposed = false;
+let refreshTimer: ReturnType<typeof setInterval>;
+async function refreshDashboard() {
+  if (refreshing.value || disposed || !/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth.value)) return;
+  refreshing.value = true;
+  statsError.value = '';
+  try { await Promise.all([loadStats(), loadCharts()]); }
+  finally { refreshing.value = false; }
+}
+function refreshVisible() { if (!document.hidden) void refreshDashboard(); }
+
 // ── Stats ────────────────────────────────────────────────────────────────────
 interface Stat {
   label: string;
@@ -71,7 +88,7 @@ const stats = ref<Stat[]>([
     color: '#10b981',
     trend: '',
     isPositive: true,
-    description: 'Total recaudado este mes',
+    description: 'Facturas pagadas del período seleccionado',
     raw: 0,
   },
   {
@@ -81,14 +98,15 @@ const stats = ref<Stat[]>([
     color: '#0ea5e9',
     trend: '',
     isPositive: true,
-    description: 'Consumo del mes en curso',
+    description: 'Consumo facturado del período seleccionado',
     raw: 0,
   },
 ]);
 
 async function loadStats() {
   try {
-    const { data } = await axios.get('api/admin/stats');
+    const { data } = await axios.get('api/admin/stats', { params: { month: selectedMonth.value } });
+    if (disposed) return;
     stats.value[0].value = data.activeUsers.toLocaleString('es-CO');
     stats.value[0].raw = data.activeUsers;
 
@@ -98,7 +116,7 @@ async function loadStats() {
     stats.value[2].value = `${parseFloat(data.totalConsumption).toLocaleString('es-CO')} m³`;
     stats.value[2].raw = data.totalConsumption;
   } catch {
-    // keep placeholder values
+    if (!disposed) statsError.value = 'No se pudieron actualizar las tarjetas. Los valores pueden estar desactualizados.';
   }
 }
 
@@ -110,7 +128,8 @@ let revenueChart: Chart | null = null;
 
 async function loadCharts() {
   try {
-    const { data } = await axios.get('api/admin/dashboard');
+    const { data } = await axios.get('api/admin/dashboard', { params: { month: selectedMonth.value } });
+    if (disposed) return;
     const labels = data.consumptionTrend.map((p: any) => p.month);
     const consumptionValues = data.consumptionTrend.map((p: any) => p.value);
     const revenueValues = data.monthlyRevenue.map((p: any) => p.value / 1_000_000);
@@ -184,11 +203,15 @@ async function loadCharts() {
 onMounted(() => {
   window.addEventListener('resize', handleResize);
   handleResize();
-  loadStats();
-  loadCharts();
+  void refreshDashboard();
+  refreshTimer = setInterval(refreshVisible, 30000);
+  window.addEventListener('focus', refreshVisible);
 });
 
 onUnmounted(() => {
+  disposed = true;
+  clearInterval(refreshTimer);
+  window.removeEventListener('focus', refreshVisible);
   window.removeEventListener('resize', handleResize);
   consumptionChart?.destroy();
   revenueChart?.destroy();
@@ -201,8 +224,8 @@ async function downloadReport() {
   exportError.value = '';
   try {
     const [{ data: summary }, { data: history }, { jsPDF }, { default: autoTable }] = await Promise.all([
-      axios.get('api/admin/stats'),
-      axios.get('api/admin/dashboard'),
+      axios.get('api/admin/stats', { params: { month: selectedMonth.value } }),
+      axios.get('api/admin/dashboard', { params: { month: selectedMonth.value } }),
       import('jspdf'),
       import('jspdf-autotable'),
     ]);
@@ -298,12 +321,14 @@ async function downloadReport() {
             <div class="header-info">
               <h1>Resumen Ejecutivo</h1>
               <p>
-                <font-awesome-icon icon="calendar" :size="16" /> Periodo actual:
-                <strong>{{ new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' }) }}</strong>
+                <font-awesome-icon icon="calendar" :size="16" /> Período consultado:
+                <strong>{{ periodLabel }}</strong>
               </p>
             </div>
             <div class="header-actions">
-              <button class="btn btn--outline"><font-awesome-icon icon="filter" :size="18" /> Filtros</button>
+              <button class="btn btn--outline" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen"><font-awesome-icon icon="filter" :size="18" /> Filtros</button>
+              <label v-if="filtersOpen">Mes <input v-model="selectedMonth" type="month" :disabled="refreshing" aria-label="Mes del resumen" @change="refreshDashboard" /></label>
+              <button class="btn btn--outline" :disabled="refreshing" @click="refreshDashboard">{{ refreshing ? 'Actualizando…' : 'Actualizar' }}</button>
               <p v-if="exportError" role="alert">{{ exportError }}</p>
               <button class="btn btn--primary" :disabled="exporting" @click="downloadReport">
                 <font-awesome-icon icon="download" :size="18" /> Descargar Reporte
@@ -311,6 +336,7 @@ async function downloadReport() {
             </div>
           </header>
 
+          <p v-if="statsError" role="alert">{{ statsError }}</p>
           <!-- KPI cards -->
           <div class="metrics-grid">
             <div v-for="stat in stats" :key="stat.label" class="stat-card">
