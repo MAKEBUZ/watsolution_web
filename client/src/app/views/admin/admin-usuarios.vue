@@ -711,14 +711,16 @@ const downloadQr = () => {
               <p>No hay mediciones registradas.</p>
             </div>
             <div v-else class="meter-list">
-              <div class="meter-item" v-for="meter in meters" :key="meter.id">
+              <div class="meter-item" v-for="(meter, index) in meters" :key="meter.id">
                 <div class="meter-icon-col">
                   <div class="meter-icon">
                     <font-awesome-icon icon="tachometer-alt" :size="18" />
                   </div>
                 </div>
                 <div class="meter-data">
-                  <div class="meter-measure">{{ meter.waterMeasure }} <span class="meter-unit">m³</span></div>
+                  <div v-if="meters[index + 1]" class="meter-measure">{{ Math.max(0, Math.round((Number(meter.waterMeasure) - Number(meters[index + 1].waterMeasure)) * 100) / 100) }} <span class="meter-unit">m³ · consumo del periodo</span></div>
+                  <div v-else class="meter-measure">Lectura inicial</div>
+                  <div class="meter-date">Contador acumulado: {{ meter.waterMeasure }} m³</div>
                   <div class="meter-date">{{ formatDate(meter.readingDate as any) }}</div>
                   <div v-if="meter.observation" class="meter-obs">{{ meter.observation }}</div>
                 </div>
